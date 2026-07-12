@@ -1,0 +1,449 @@
+/**
+ * Riamel Landing Pro — cohesion with admin / pro-v6 design system
+ * Loaded after riamel-landing-v3.css
+ */
+
+.landing-page {
+    --bg: #f4f6f4;
+    --text-secondary: #5f6b5f;
+    --sidebar-bg: #163d1a;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --transition: 220ms ease;
+}
+
+/* Match admin vitarich / integrator banner */
+.landing-page .vitarich-banner,
+.landing-page .integrator-strip {
+    background: linear-gradient(90deg, #e8f5e9 0%, #f1f8f2 100%);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary-mid);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.1rem;
+    font-size: 0.875rem;
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 0;
+}
+
+.landing-page .integrator-strip strong {
+    color: var(--primary);
+}
+
+/* Section typography — mirrors admin page headers */
+.landing-section-title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800;
+    color: var(--primary);
+    margin: 0 0 1rem;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+.landing-section-lead {
+    color: var(--muted);
+    margin: 0 0 1rem;
+    line-height: 1.7;
+    font-size: 0.95rem;
+}
+
+.landing-checklist {
+    margin: 0;
+    padding: 0 0 0 1.15rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.85;
+}
+
+/* Reveal delays without inline styles */
+.reveal.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal.reveal-delay-2 { transition-delay: 0.15s; }
+.reveal.reveal-delay-3 { transition-delay: 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+    .landing-stat:hover,
+    .feature-card:hover,
+    .btn-landing:hover {
+        transform: none !important;
+    }
+}
+
+/* Brand — matches admin sidebar */
+.landing-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.landing-brand-text strong {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.landing-brand-text small {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+}
+
+.landing-nav-wrap:not(.is-scrolled) .landing-brand-text strong,
+.landing-nav-wrap:not(.is-scrolled) .landing-brand-text small {
+    color: var(--primary);
+}
+
+/* Buttons — align with admin .btn */
+.btn-landing {
+    min-height: 42px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.btn-landing-primary {
+    background: var(--primary-mid);
+    box-shadow: 0 2px 8px rgba(46, 125, 50, 0.22);
+}
+
+.btn-landing-primary:hover {
+    background: var(--primary);
+    box-shadow: 0 4px 14px rgba(27, 94, 32, 0.28);
+}
+
+/* Dashboard mockup — mirrors admin shell */
+.dashboard-mockup {
+    border-radius: var(--radius-lg);
+    box-shadow: 0 16px 48px rgba(22, 61, 26, 0.14);
+}
+
+.mockup-sidebar {
+    background: var(--sidebar-bg);
+    padding: 1rem 0.65rem;
+    gap: 0.4rem;
+}
+
+.mockup-nav-item {
+    height: 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    margin-bottom: 0.25rem;
+}
+
+.mockup-nav-item.active {
+    background: rgba(255, 255, 255, 0.38);
+    width: 85%;
+}
+
+.mockup-main {
+    background: var(--bg);
+    padding: 1rem;
+}
+
+.mockup-kpi {
+    border-radius: var(--radius-md);
+    padding: 0.7rem 0.75rem;
+    box-shadow: 0 1px 3px rgba(22, 61, 26, 0.06);
+    border: 1px solid var(--border);
+}
+
+.mockup-kpi-label {
+    font-size: 0.62rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.mockup-kpi-value {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--primary);
+    letter-spacing: -0.02em;
+}
+
+.mockup-chart {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.mockup-house {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--text);
+    border-radius: var(--radius-sm);
+}
+
+.mockup-house-status {
+    background: var(--success);
+}
+
+/* Bar chart heights via data attributes */
+.mockup-bar[data-h="35"] { height: 35%; }
+.mockup-bar[data-h="50"] { height: 50%; }
+.mockup-bar[data-h="30"] { height: 30%; }
+.mockup-bar[data-h="65"] { height: 65%; }
+.mockup-bar[data-h="45"] { height: 45%; }
+.mockup-bar[data-h="55"] { height: 55%; }
+.mockup-bar[data-h="40"] { height: 40%; }
+.mockup-bar[data-h="60"] { height: 60%; }
+.mockup-bar[data-h="80"] { height: 80%; }
+.mockup-bar[data-h="70"] { height: 70%; }
+.mockup-bar[data-h="dim"],
+.mockup-bar.mockup-bar--dim { opacity: 0.45; }
+
+.mockup-bars[data-height="80"] { height: 80px; }
+.mockup-bars[data-height="50"] { height: 50px; }
+
+/* Showcase — visual mini previews */
+.showcase-preview {
+    padding: 0.85rem;
+    background: var(--bg);
+}
+
+.showcase-mini {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.65rem;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.showcase-mini__bar {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--primary-light);
+}
+
+.showcase-mini__bar--accent {
+    background: linear-gradient(90deg, #66bb6a, #2e7d32);
+    width: 60%;
+}
+
+.showcase-mini__kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.35rem;
+}
+
+.showcase-mini__kpi {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.35rem;
+    font-size: 0.55rem;
+    font-weight: 700;
+    color: var(--primary);
+    text-align: center;
+}
+
+.showcase-mini__title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0;
+}
+
+.showcase-mini__sub {
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin: 0;
+}
+
+/* AI panel */
+.ai-panel-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.75rem;
+}
+
+/* Phone mockup — matches product quick actions */
+.phone-screen-header {
+    font-weight: 700;
+    font-size: 0.6rem;
+    color: var(--primary);
+    margin-bottom: 0.45rem;
+}
+
+.phone-action {
+    background: var(--primary-light);
+    border: 1px solid #c8e6c9;
+    border-radius: 6px;
+    padding: 0.38rem 0.45rem;
+    margin-bottom: 0.28rem;
+    font-size: 0.55rem;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.phone-action:last-child {
+    margin-bottom: 0;
+}
+
+.mockup-kpis--compact {
+    margin-bottom: 0.5rem;
+}
+
+.mockup-chart--compact {
+    margin: 0;
+}
+.laptop-mockup {
+    border-radius: 12px 12px 0 0;
+    border: 1px solid var(--border);
+}
+
+.laptop-screen {
+    border-bottom: 10px solid #d0d5d0;
+}
+
+/* Active nav link on scroll */
+.landing-nav-links a.is-active {
+    color: var(--primary);
+    background: var(--primary-light);
+    font-weight: 600;
+}
+
+/* Footer — aligned with admin sidebar brand */
+.landing-footer-brand .footer-logo-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.85rem;
+}
+
+.landing-footer-brand .footer-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+.landing-footer-brand h4 {
+    margin: 0;
+    color: #fff;
+}
+
+.landing-footer-brand .footer-brand-sub {
+    opacity: 0.75;
+    font-size: 0.75rem;
+}
+
+.landing-footer-capstone {
+    margin-top: 1rem;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.55);
+    line-height: 1.6;
+}
+    margin-top: 1rem;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.55);
+    line-height: 1.6;
+}
+
+/* Stats — match kpi-card feel */
+.landing-stat {
+    border-radius: var(--radius-md);
+}
+
+.landing-stat .num {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+/* Feature cards — match admin cards */
+.feature-card {
+    border-radius: var(--radius-md);
+}
+
+.feature-card h3 {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+/* Workflow */
+.workflow-num {
+    font-weight: 800;
+    border-color: #a5d6a7;
+}
+
+/* Security section anchor */
+#security {
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+
+#home, #features, #showcase, #analytics, #platform, #contact, #workflow {
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+
+/* Session alert on landing */
+.landing-alert-wrap {
+    max-width: 1200px;
+    margin: calc(var(--nav-h) + 0.75rem) auto 0;
+    padding: 0 1.5rem;
+}
+
+.landing-alert-wrap .alert {
+    border-radius: var(--radius-md);
+    margin: 0;
+    padding: 0.85rem 1rem;
+    font-size: 0.9rem;
+}
+
+.landing-page .alert-success {
+    background: var(--primary-light);
+    border: 1px solid #c8e6c9;
+    color: var(--primary);
+}
+
+/* Mobile nav polish */
+@media (max-width: 900px) {
+    .landing-nav-links.is-open {
+        top: var(--nav-h);
+    }
+
+    .landing-hero {
+        padding-top: calc(var(--nav-h) + 2rem);
+    }
+
+    .device-mockups {
+        margin-top: 0.5rem;
+    }
+
+    .ai-section-grid,
+    .platform-grid {
+        gap: 2rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .landing-section {
+        padding: 3.5rem 0;
+    }
+
+    .landing-footer-inner {
+        gap: 2rem;
+    }
+
+    .landing-hero h1 {
+        font-size: 1.75rem;
+    }
+
+    .hero-badge {
+        font-size: 0.72rem;
+    }
+}

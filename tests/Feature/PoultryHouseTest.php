@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\PoultryHouse;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PoultryHouseTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_all_roles_can_list_houses(): void
+    {
+        PoultryHouse::factory()->count(2)->create();
+
+        foreach (['manager', 'secretary', 'flockman'] as $role) {
+            $user = User::factory()->{$role}()->create();
+
+            $this->actingAs($user, 'sanctum')
+                ->getJson('/api/poultry-houses')
+                ->assertOk()
+                ->assertJsonCount(2, 'data');
+        }
+    }
+
+    public function test_archived_houses_are_hidden_by_default(): void
+    {
+        $manager = User::factory()->manager()->create();
+        PoultryHouse::factory()->create(['name' => 'Visible House']);
+        PoultryHouse::factory()->archived()->create(['name' => 'Old House']);
+
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/poultry-houses')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Visible House');
+
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/poultry-houses?archived=only')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Old House');
+
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/poultry-houses?archived=include')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+    }
+
+    public function test_manager_and_secretary_can_create_house(): void
+    {
+        foreach (['manager', 'secretary'] as $index => $role) {
+            $user = User::factory()->{$role}()->create();
+
+            $this->actingAs($user, 'sanctum')->postJson('/api/poultry-houses', [
+                'name' => "New House {$index}",
+                'capacity' => 40000,
+                'description' => 'Broiler house',
+            ])->assertCreated()
+                ->assertJsonPath('house.name', "New House {$index}")
+                ->assertJsonPath('house.status', 'active');
+        }
+    }
+
+    public function test_flockman_cannot_create_house(): void
+    {
+        $flockman = User::factory()->flockman()->create();
+
+        $this->actingAs($flockman, 'sanctum')->postJson('/api/poultry-houses', [
+            'name' => 'Illegal House',
+            'capacity' => 1000,
+        ])->assertForbidden();
+    }
+
+    public function test_house_creation_is_validated(): void
+    {
+        $manager = User::factory()->manager()->create();
+        PoultryHouse::factory()->create(['name' => 'House 1']);
+
+        $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-houses', [
+            'name' => 'House 1',
+            'capacity' => 0,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'capacity']);
+    }
+
+    public function test_house_can_be_updated(): void
+    {
+        $secretary = User::factory()->secretary()->create();
+        $house = PoultryHouse::factory()->create();
+
+        $this->actingAs($secretary, 'sanctum')
+            ->putJson("/api/poultry-houses/{$house->id}", [
+                'name' => 'Renamed House',
+                'capacity' => 45000,
+                'status' => 'maintenance',
+            ])->assertOk()
+            ->assertJsonPath('house.name', 'Renamed House')
+            ->assertJsonPath('house.capacity', 45000)
+            ->assertJsonPath('house.status', 'maintenance');
+    }
+
+    public function test_manager_can_archive_and_unarchive_house(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $house = PoultryHouse::factory()->create();
+
+        $this->actingAs($manager, 'sanctum')
+            ->patchJson("/api/poultry-houses/{$house->id}/archive")
+            ->assertOk()
+            ->assertJsonPath('house.is_archived', true);
+
+        // Archiving twice is rejected.
+        $this->actingAs($manager, 'sanctum')
+            ->patchJson("/api/poultry-houses/{$house->id}/archive")
+            ->assertUnprocessable();
+
+        $this->actingAs($manager, 'sanctum')
+            ->patchJson("/api/poultry-houses/{$house->id}/unarchive")
+            ->assertOk()
+            ->assertJsonPath('house.is_archived', false);
+    }
+
+    public function test_secretary_cannot_archive_house(): void
+    {
+        $secretary = User::factory()->secretary()->create();
+        $house = PoultryHouse::factory()->create();
+
+        $this->actingAs($secretary, 'sanctum')
+            ->patchJson("/api/poultry-houses/{$house->id}/archive")
+            ->assertForbidden();
+    }
+}

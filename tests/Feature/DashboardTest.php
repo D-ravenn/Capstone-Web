@@ -1,0 +1,118 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ApprovalRequest;
+use App\Models\FeedRecord;
+use App\Models\InventoryItem;
+use App\Models\MortalityRecord;
+use App\Models\PoultryBatch;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class DashboardTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_manager_dashboard_includes_summaries(): void
+    {
+        $manager = User::factory()->manager()->create();
+        PoultryBatch::factory()->create();
+        MortalityRecord::factory()->create([
+            'record_date' => now()->toDateString(),
+            'death_count' => 4,
+        ]);
+        InventoryItem::factory()->lowStock()->create();
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/dashboard');
+
+        $response->assertOk()
+            ->assertJsonPath('mortality_today', 4)
+            ->assertJsonStructure([
+                'active_batches',
+                'low_stock_items',
+                'recent_monitoring',
+                'production_summary',
+                'alerts',
+                'todays_tasks',
+                'farm_health',
+                'mortality_insights',
+                'recent_activity',
+                'batch_population_chart',
+            ]);
+    }
+
+    public function test_flockman_dashboard_is_scoped_to_assigned_batches(): void
+    {
+        $flockman = User::factory()->flockman()->create();
+        $assigned = PoultryBatch::factory()->create();
+        $other = PoultryBatch::factory()->create();
+        $assigned->flockmen()->sync([$flockman->id]);
+
+        MortalityRecord::factory()->create([
+            'poultry_batch_id' => $assigned->id,
+            'record_date' => now()->toDateString(),
+            'death_count' => 2,
+        ]);
+        MortalityRecord::factory()->create([
+            'poultry_batch_id' => $other->id,
+            'record_date' => now()->toDateString(),
+            'death_count' => 10,
+        ]);
+
+        $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('mortality_today', 2)
+            ->assertJsonCount(1, 'active_batches');
+    }
+
+    public function test_manager_sees_pending_approval_alert(): void
+    {
+        $manager = User::factory()->manager()->create();
+        ApprovalRequest::factory()->create();
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/dashboard');
+
+        $response->assertOk();
+        $this->assertNotEmpty(
+            collect($response->json('alerts'))->where('type', 'approval'),
+        );
+    }
+
+    public function test_flockman_sees_feed_reminder_when_no_feed_today(): void
+    {
+        $flockman = User::factory()->flockman()->create();
+        $batch = PoultryBatch::factory()->create();
+        $batch->flockmen()->sync([$flockman->id]);
+
+        $response = $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/dashboard');
+
+        $response->assertOk();
+        $this->assertNotEmpty(
+            collect($response->json('alerts'))->where('type', 'batch_reminder'),
+        );
+    }
+
+    public function test_flockman_feed_reminder_cleared_after_recording_feed(): void
+    {
+        $flockman = User::factory()->flockman()->create();
+        $batch = PoultryBatch::factory()->create();
+        $batch->flockmen()->sync([$flockman->id]);
+        FeedRecord::factory()->create([
+            'poultry_batch_id' => $batch->id,
+            'record_date' => now()->toDateString(),
+        ]);
+
+        $response = $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/dashboard');
+
+        $this->assertEmpty(
+            collect($response->json('alerts'))->where('type', 'batch_reminder'),
+        );
+    }
+}

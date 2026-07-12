@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" fill="none">
+  <rect width="400" height="240" fill="#e8f5e9"/>
+  <path d="M60 140h280v80H60z" fill="#c8e6c9"/>
+  <path d="M120 140L200 60l80 80H120z" fill="#2e7d32"/>
+  <rect x="150" y="160" width="50" height="40" rx="4" fill="#1b5e20" opacity="0.7"/>
+  <rect x="220" y="160" width="50" height="40" rx="4" fill="#1b5e20" opacity="0.7"/>
+  <ellipse cx="200" cy="200" rx="100" ry="12" fill="#81c784" opacity="0.5"/>
+  <text x="200" y="230" text-anchor="middle" fill="#5f6b5f" font-family="Segoe UI,sans-serif" font-size="14">Poultry house</text>
+</svg>
