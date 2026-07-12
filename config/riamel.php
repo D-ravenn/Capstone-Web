@@ -12,6 +12,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Login brute-force protection (web + API)
+    |--------------------------------------------------------------------------
+    */
+    'login' => [
+        'max_attempts_per_ip' => (int) env('RIAMEL_LOGIN_MAX_ATTEMPTS_IP', 10),
+        'max_attempts_per_email' => (int) env('RIAMEL_LOGIN_MAX_ATTEMPTS_EMAIL', 5),
+        'lockout_seconds' => (int) env('RIAMEL_LOGIN_LOCKOUT_SECONDS', 900),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Visitor QR
     |--------------------------------------------------------------------------
     */

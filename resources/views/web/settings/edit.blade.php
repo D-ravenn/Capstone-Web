@@ -1,81 +1,175 @@
 @extends('layouts.admin')
 
-@section('title', 'Farm Settings — Riamel')
+@section('title', 'Settings — Riamel')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Farm settings</h1>
-        <p class="muted" style="margin:0.25rem 0 0;">Configurable thresholds for alerts and house status.</p>
-    </div>
-</div>
+<div class="page-shell">
+    <x-page.header
+        title="Settings"
+        subtitle="Farm profile, system preferences, and account options for daily operations."
+    />
 
-<div class="form-page">
-<div class="card">
-    <form method="POST" action="{{ route('web.settings.update') }}" data-guard-unsaved data-loading data-loading-label="Saving settings…">
+    <p class="settings-note">
+        Alert thresholds and monitoring rules are managed separately under
+        <a href="{{ route('web.rules-thresholds.edit') }}">Farm rules & thresholds</a>.
+    </p>
+
+    <form method="POST" action="{{ route('web.settings.update') }}" enctype="multipart/form-data" class="settings-sections" data-guard-unsaved data-loading data-loading-label="Saving settings…">
         @csrf
         @method('PUT')
 
-        <h3>Mortality</h3>
-        <label for="mortality_daily_threshold">Daily mortality alert threshold (birds)</label>
-        <input id="mortality_daily_threshold" type="number" min="1" name="mortality_daily_threshold"
-               value="{{ old('mortality_daily_threshold', $settings['mortality_daily_threshold']) }}"
-               @disabled(! $canEdit) required>
+        <section class="settings-card">
+            <div class="settings-card__header">
+                <h2>Farm information</h2>
+                <p>Basic details shown across reports and the management portal.</p>
+            </div>
 
-        <h3>Environment</h3>
-        <div class="form-row">
-            <div>
-                <label for="temp_min">Min temperature (°C)</label>
-                <input id="temp_min" type="number" step="0.1" name="temp_min"
-                       value="{{ old('temp_min', $settings['temp_min']) }}"
-                       @disabled(! $canEdit) required>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="farm_name">Farm name</label>
+                    <input id="farm_name" type="text" name="farm_name" class="form-control" value="{{ old('farm_name', $settings['farm_name']) }}" @disabled(! $canEdit) required>
+                </div>
+                <div class="form-group">
+                    <label for="integrator_name">Integrator / company name</label>
+                    <input id="integrator_name" type="text" name="integrator_name" class="form-control" value="{{ old('integrator_name', $settings['integrator_name']) }}" @disabled(! $canEdit) required>
+                </div>
             </div>
-            <div>
-                <label for="temp_max">Max temperature (°C)</label>
-                <input id="temp_max" type="number" step="0.1" name="temp_max"
-                       value="{{ old('temp_max', $settings['temp_max']) }}"
-                       @disabled(! $canEdit) required>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="farm_address">Farm address</label>
+                    <input id="farm_address" type="text" name="farm_address" class="form-control" value="{{ old('farm_address', $settings['farm_address']) }}" @disabled(! $canEdit) required>
+                </div>
+                <div class="form-group">
+                    <label for="farm_contact_number">Contact number</label>
+                    <input id="farm_contact_number" type="text" name="farm_contact_number" class="form-control" placeholder="+63 XXX XXX XXXX" value="{{ old('farm_contact_number', $settings['farm_contact_number']) }}" @disabled(! $canEdit)>
+                </div>
             </div>
-        </div>
-        <div class="form-row">
-            <div>
-                <label for="humidity_min">Min humidity (%)</label>
-                <input id="humidity_min" type="number" step="0.1" name="humidity_min"
-                       value="{{ old('humidity_min', $settings['humidity_min']) }}"
-                       @disabled(! $canEdit) required>
+            <div class="form-group">
+                <label for="system_description">System description (optional)</label>
+                <textarea id="system_description" name="system_description" class="form-control textarea" placeholder="Short description for staff and reports" @disabled(! $canEdit)>{{ old('system_description', $settings['system_description']) }}</textarea>
             </div>
-            <div>
-                <label for="humidity_max">Max humidity (%)</label>
-                <input id="humidity_max" type="number" step="0.1" name="humidity_max"
-                       value="{{ old('humidity_max', $settings['humidity_max']) }}"
-                       @disabled(! $canEdit) required>
-            </div>
-        </div>
 
-        <h3>Batch & visitors</h3>
-        <div class="form-row">
-            <div>
-                <label for="harvest_age_days">Harvest age alert (days)</label>
-                <input id="harvest_age_days" type="number" min="1" name="harvest_age_days"
-                       value="{{ old('harvest_age_days', $settings['harvest_age_days']) }}"
-                       @disabled(! $canEdit) required>
+            <div class="form-group">
+                <label for="farm_logo" class="field-label">Farm logo (optional)</label>
+                @if ($logoUrl)
+                    <div class="settings-logo-preview">
+                        <img src="{{ $logoUrl }}" alt="Farm logo preview">
+                    </div>
+                @endif
+                <input id="farm_logo" type="file" name="farm_logo" accept="image/jpeg,image/png,image/webp" class="form-control" @disabled(! $canEdit)>
+                <span class="help-text">JPG, PNG, or WebP up to 2 MB.</span>
             </div>
-            <div>
-                <label for="visitor_max_hours">Visitor overstay (hours)</label>
-                <input id="visitor_max_hours" type="number" min="1" name="visitor_max_hours"
-                       value="{{ old('visitor_max_hours', $settings['visitor_max_hours']) }}"
-                       @disabled(! $canEdit) required>
-            </div>
-        </div>
+        </section>
 
-        <div class="form-actions">
-            @if ($canEdit)
-                <button type="submit" class="btn btn-primary">Save thresholds</button>
-            @else
-                <p class="muted" style="margin:0;">Only the farm manager can change these values.</p>
-            @endif
-        </div>
+        <section class="settings-card">
+            <div class="settings-card__header">
+                <h2>System preferences</h2>
+                <p>Defaults used when opening lists and planning harvest operations.</p>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="default_harvest_age_days">Default harvest age (days)</label>
+                    <input id="default_harvest_age_days" type="number" min="1" name="default_harvest_age_days" class="form-control" value="{{ old('default_harvest_age_days', $settings['default_harvest_age_days']) }}" @disabled(! $canEdit) required>
+                </div>
+                <div class="form-group">
+                    <label for="default_pagination_size">Default pagination size</label>
+                    <select id="default_pagination_size" name="default_pagination_size" class="form-control" @disabled(! $canEdit) required>
+                        @foreach ($paginationSizes as $size)
+                            <option value="{{ $size }}" @selected((string) old('default_pagination_size', $settings['default_pagination_size']) === (string) $size)>{{ $size }} rows per page</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="timezone">Timezone</label>
+                    <select id="timezone" name="timezone" class="form-control" @disabled(! $canEdit) required>
+                        @foreach ($timezones as $value => $label)
+                            <option value="{{ $value }}" @selected(old('timezone', $settings['timezone']) === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="date_format">Date format</label>
+                    <select id="date_format" name="date_format" class="form-control" @disabled(! $canEdit) required>
+                        @foreach ($dateFormats as $value => $label)
+                            <option value="{{ $value }}" @selected(old('date_format', $settings['date_format']) === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="settings-card">
+            <div class="settings-card__header">
+                <h2>Notification preferences</h2>
+                <p>Choose which operational alerts the system should prepare. Delivery rules can be expanded later.</p>
+            </div>
+
+            <div class="settings-toggles">
+                @foreach ($notificationToggles as $toggle)
+                    <label class="settings-toggle">
+                        <input type="hidden" name="{{ $toggle['key'] }}" value="0">
+                        <input type="checkbox" name="{{ $toggle['key'] }}" value="1"
+                               @checked(old($toggle['key'], $settings[$toggle['key']] ?? '1') === '1')
+                               @disabled(! $canEdit)>
+                        <span class="settings-toggle__track" aria-hidden="true"></span>
+                        <span class="settings-toggle__copy">
+                            <strong>{{ $toggle['label'] }}</strong>
+                            <span>{{ $toggle['description'] }}</span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+        </section>
+
+        @if ($canEdit)
+            <div class="settings-actions">
+                <button type="submit" class="btn btn-primary">Save settings</button>
+            </div>
+        @else
+            <p class="muted settings-actions">Only the farm manager can change farm and system settings.</p>
+        @endif
     </form>
-</div>
+
+    <section class="settings-card settings-card--account">
+        <div class="settings-card__header">
+            <h2>Account & security</h2>
+            <p>Your current login details for this portal.</p>
+        </div>
+
+        <dl class="settings-account">
+            <div>
+                <dt>Name</dt>
+                <dd>{{ $user->name }}</dd>
+            </div>
+            <div>
+                <dt>Role</dt>
+                <dd>{{ $user->role->label() }}</dd>
+            </div>
+            <div>
+                <dt>Email</dt>
+                <dd>{{ $user->email }}</dd>
+            </div>
+        </dl>
+
+        <form method="POST" action="{{ route('web.settings.password') }}" class="settings-password-form" data-loading data-loading-label="Updating password…">
+            @csrf
+            @method('PUT')
+            <h3>Change password</h3>
+            <x-form.field label="Current password" name="current_password" type="password" required autocomplete="current-password" />
+            <div class="form-row">
+                <x-form.field label="New password" name="password" type="password" required autocomplete="new-password" />
+                <x-form.field label="Confirm new password" name="password_confirmation" type="password" required autocomplete="new-password" />
+            </div>
+            <button type="submit" class="btn btn-outline">Update password</button>
+        </form>
+
+        <div class="settings-placeholder">
+            <button type="button" class="btn btn-outline" disabled title="Coming soon">Logout all sessions</button>
+            <span class="help-text">Session logout for all devices will be available in a later update.</span>
+        </div>
+    </section>
 </div>
 @endsection

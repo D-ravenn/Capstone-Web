@@ -29,26 +29,25 @@
                 @endif
             </p>
         </div>
-        <div class="page-toolbar houses-toolbar">
-            <form method="GET" class="houses-toolbar__form" role="search">
-                <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search houses…" class="toolbar-search" aria-label="Search houses">
-                <select class="toolbar-select" aria-label="Filter by status" onchange="if (this.value) window.location.href = this.value">
-                    <option value="{{ $statusOptions['all'] }}" @selected($statusValue === 'all')>All statuses</option>
-                    <option value="{{ $statusOptions['occupied'] }}" @selected($statusValue === 'occupied')>Occupied</option>
-                    <option value="{{ $statusOptions['empty'] }}" @selected($statusValue === 'empty')>Empty</option>
-                    <option value="{{ $statusOptions['maintenance'] }}" @selected($statusValue === 'maintenance')>Maintenance</option>
-                    <option value="{{ $statusOptions['archived'] }}" @selected($statusValue === 'archived')>Archived</option>
-                </select>
-                <button type="submit" class="btn btn-outline btn-sm">Search</button>
-            </form>
-            <div class="houses-toolbar__actions">
-                <a href="{{ route('web.poultry-houses.create') }}" class="btn btn-primary">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    Add house
-                </a>
-            </div>
+        <div class="page-toolbar">
+            <a href="{{ route('web.poultry-houses.create') }}" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Add house
+            </a>
         </div>
     </div>
+
+    <form method="GET" class="houses-toolbar__form houses-filterbar" role="search">
+        <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search houses…" class="toolbar-search" aria-label="Search houses">
+        <select class="toolbar-select" aria-label="Filter by status" onchange="if (this.value) window.location.href = this.value">
+            <option value="{{ $statusOptions['all'] }}" @selected($statusValue === 'all')>All statuses</option>
+            <option value="{{ $statusOptions['occupied'] }}" @selected($statusValue === 'occupied')>Occupied</option>
+            <option value="{{ $statusOptions['empty'] }}" @selected($statusValue === 'empty')>Empty</option>
+            <option value="{{ $statusOptions['maintenance'] }}" @selected($statusValue === 'maintenance')>Maintenance</option>
+            <option value="{{ $statusOptions['archived'] }}" @selected($statusValue === 'archived')>Archived</option>
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Search</button>
+    </form>
 
     @if ($houses->count() > 0)
         <div class="entity-card-grid">

@@ -136,6 +136,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+    margin-left: auto;
+    flex-shrink: 0;
 }
 
 /* ── Buttons — larger touch targets ── */
@@ -670,6 +672,8 @@ table.data .table-actions .btn {
 
     .page-toolbar {
         width: 100%;
+        margin-left: 0;
+        justify-content: flex-end;
     }
 }
 
@@ -986,6 +990,187 @@ table.data .table-actions .btn {
 @media (max-width: 900px) {
     .daily-log-schedule__grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ── Settings pages ── */
+.settings-note {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: #f4faf4;
+    border: 1px solid rgba(27, 94, 32, 0.12);
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.settings-sections {
+    display: grid;
+    gap: 1rem;
+}
+
+.settings-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #dfe6df);
+    border-radius: 14px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.04));
+}
+
+.settings-card__header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--primary);
+}
+
+.settings-card__header p {
+    margin: 0.35rem 0 1rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.settings-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.settings-logo-preview {
+    margin-bottom: 0.65rem;
+}
+
+.settings-logo-preview img {
+    max-height: 72px;
+    max-width: 220px;
+    border-radius: 8px;
+    border: 1px solid var(--border, #dfe6df);
+    background: #fff;
+    padding: 0.35rem;
+}
+
+.settings-toggles {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.settings-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid rgba(27, 94, 32, 0.1);
+    border-radius: 10px;
+    background: #fafdfa;
+    cursor: pointer;
+}
+
+.settings-toggle input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.settings-toggle__track {
+    flex-shrink: 0;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: #c5d4c5;
+    position: relative;
+    margin-top: 0.1rem;
+    transition: background 0.2s ease;
+}
+
+.settings-toggle__track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s ease;
+}
+
+.settings-toggle input:checked + .settings-toggle__track {
+    background: var(--primary, #1b5e20);
+}
+
+.settings-toggle input:checked + .settings-toggle__track::after {
+    transform: translateX(20px);
+}
+
+.settings-toggle input:disabled + .settings-toggle__track {
+    opacity: 0.55;
+}
+
+.settings-toggle__copy {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.settings-toggle__copy strong {
+    font-size: 0.92rem;
+    color: var(--text, #1f2a1f);
+}
+
+.settings-toggle__copy span {
+    font-size: 0.84rem;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+.settings-card--account {
+    margin-top: 1rem;
+}
+
+.settings-account {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin: 0 0 1.25rem;
+}
+
+.settings-account dt {
+    margin: 0;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+}
+
+.settings-account dd {
+    margin: 0.2rem 0 0;
+    font-weight: 600;
+    color: var(--text, #1f2a1f);
+}
+
+.settings-password-form {
+    border-top: 1px solid var(--border, #dfe6df);
+    padding-top: 1rem;
+}
+
+.settings-password-form h3 {
+    margin: 0 0 0.85rem;
+    font-size: 0.98rem;
+    color: var(--primary);
+}
+
+.settings-placeholder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--border, #dfe6df);
+}
+
+@media (max-width: 900px) {
+    .settings-account {
+        grid-template-columns: 1fr;
     }
 }
 

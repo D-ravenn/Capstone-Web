@@ -6,7 +6,10 @@ use App\Models\AppNotification;
 use App\Models\InventoryItem;
 use App\Models\MortalityRecord;
 use App\Support\BreadcrumbTrail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('login', function (Request $request) {
+            // Route-level throttle complements per-email/IP lockouts in LoginSecurityService.
+            return Limit::perMinute(20)->by((string) $request->ip());
+        });
+
         Password::defaults(fn () => Password::min(8)
             ->mixedCase()
             ->numbers()

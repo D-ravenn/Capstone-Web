@@ -128,21 +128,46 @@
     flex-shrink: 0;
 }
 
+.houses-filterbar {
+    width: 100%;
+    max-width: none;
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 1rem;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #dfe6df);
+    border-radius: 12px;
+    box-shadow: 0 1px 6px rgba(22, 61, 26, 0.04);
+}
+
+.houses-filterbar .toolbar-search {
+    flex: 1 1 260px;
+}
+
+.houses-filterbar .toolbar-select {
+    flex: 0 0 180px;
+}
+
 .page-header--toolbar {
     flex-wrap: nowrap;
     align-items: center;
 }
 
 .page-header--toolbar .page-toolbar {
-    flex: 1;
+    margin-left: auto;
+    flex-shrink: 0;
     flex-wrap: nowrap;
-    min-width: 0;
 }
 
 @media (max-width: 768px) {
     .page-header--toolbar {
         flex-direction: column;
         align-items: stretch;
+    }
+
+    .page-header--toolbar .page-toolbar {
+        margin-left: 0;
+        width: 100%;
+        justify-content: flex-end;
     }
     .houses-toolbar {
         flex-direction: column;
@@ -164,6 +189,15 @@
     .houses-toolbar__actions .btn {
         width: 100%;
         justify-content: center;
+    }
+    .houses-filterbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .houses-filterbar .toolbar-search,
+    .houses-filterbar .toolbar-select,
+    .houses-filterbar .btn {
+        width: 100%;
     }
 }
 

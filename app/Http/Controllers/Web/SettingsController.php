@@ -7,6 +7,10 @@ use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
 use App\Models\FarmSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
@@ -22,13 +26,21 @@ class SettingsController extends Controller
         FarmSetting::ensureDefaults();
 
         $settings = [];
-        foreach (array_keys(FarmSetting::defaults()) as $key) {
+        foreach (array_keys(FarmSetting::generalDefaults()) as $key) {
             $settings[$key] = FarmSetting::getValue($key);
         }
 
+        $user = $request->user();
+
         return view('web.settings.edit', [
             'settings' => $settings,
-            'canEdit' => $request->user()?->isManager() ?? false,
+            'canEdit' => $user?->isManager() ?? false,
+            'user' => $user,
+            'timezones' => FarmSetting::timezoneOptions(),
+            'dateFormats' => FarmSetting::dateFormatOptions(),
+            'paginationSizes' => FarmSetting::paginationSizeOptions(),
+            'notificationToggles' => FarmSetting::notificationToggleFields(),
+            'logoUrl' => FarmSetting::logoUrl(),
         ]);
     }
 
@@ -39,24 +51,66 @@ class SettingsController extends Controller
         }
 
         if (! $request->user()?->isManager()) {
-            return back()->with('error', 'Only the farm manager can update operational thresholds.');
+            return back()->with('error', 'Only the farm manager can update farm and system settings.');
         }
 
         $validated = $request->validate([
-            'mortality_daily_threshold' => ['required', 'integer', 'min:1', 'max:1000'],
-            'temp_min' => ['required', 'numeric', 'min:0', 'max:50'],
-            'temp_max' => ['required', 'numeric', 'min:0', 'max:50', 'gte:temp_min'],
-            'humidity_min' => ['required', 'numeric', 'min:0', 'max:100'],
-            'humidity_max' => ['required', 'numeric', 'min:0', 'max:100', 'gte:humidity_min'],
-            'visitor_max_hours' => ['required', 'integer', 'min:1', 'max:24'],
-            'harvest_age_days' => ['required', 'integer', 'min:1', 'max:120'],
+            'farm_name' => ['required', 'string', 'max:120'],
+            'integrator_name' => ['required', 'string', 'max:120'],
+            'farm_address' => ['required', 'string', 'max:255'],
+            'farm_contact_number' => ['nullable', 'string', 'max:40'],
+            'system_description' => ['nullable', 'string', 'max:500'],
+            'farm_logo' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+            'default_harvest_age_days' => ['required', 'integer', 'min:1', 'max:120'],
+            'default_pagination_size' => ['required', 'integer', Rule::in(FarmSetting::paginationSizeOptions())],
+            'timezone' => ['required', 'string', Rule::in(array_keys(FarmSetting::timezoneOptions()))],
+            'date_format' => ['required', 'string', Rule::in(array_keys(FarmSetting::dateFormatOptions()))],
+            ...collect(FarmSetting::notificationToggleFields())->mapWithKeys(
+                fn (array $field) => [$field['key'] => ['required', Rule::in(['0', '1'])]]
+            )->all(),
         ]);
 
-        foreach ($validated as $key => $value) {
-            FarmSetting::setValue($key, $value);
+        if ($request->hasFile('farm_logo')) {
+            $path = $request->file('farm_logo')->store('farm', 'public');
+            $previous = FarmSetting::getValue('farm_logo_path');
+
+            if ($previous && Storage::disk('public')->exists($previous)) {
+                Storage::disk('public')->delete($previous);
+            }
+
+            FarmSetting::setValue('farm_logo_path', $path);
+        }
+
+        foreach (array_keys(FarmSetting::generalDefaults()) as $key) {
+            if ($key === 'farm_logo_path') {
+                continue;
+            }
+
+            if (array_key_exists($key, $validated)) {
+                FarmSetting::setValue($key, $validated[$key]);
+            }
         }
 
         return redirect()->route('web.settings.edit')
-            ->with('success', 'Operational thresholds updated.');
+            ->with('success', 'Farm and system settings saved.');
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->blockFlockman($request)) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return redirect()->route('web.settings.edit')
+            ->with('success', 'Password updated successfully.');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Enums;
 enum AuditAction: string
 {
     case Login = 'login';
+    case LoginFailed = 'login_failed';
     case Logout = 'logout';
     case Create = 'create';
     case Update = 'update';

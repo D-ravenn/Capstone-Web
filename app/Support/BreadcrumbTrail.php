@@ -135,7 +135,9 @@ class BreadcrumbTrail
                 ['label' => self::userLabel()],
             ],
 
-            'web.settings.edit', 'web.settings.update' => [['label' => 'Farm Settings']],
+            'web.settings.edit', 'web.settings.update', 'web.settings.password' => [['label' => 'Settings']],
+
+            'web.rules-thresholds.edit', 'web.rules-thresholds.update' => [['label' => 'Farm Rules & Thresholds']],
 
             'web.finance.index' => [['label' => 'Revenue & Finance']],
             'web.finance.create-revenue' => [

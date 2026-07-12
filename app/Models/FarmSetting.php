@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class FarmSetting extends Model
 {
@@ -12,7 +13,7 @@ class FarmSetting extends Model
     /**
      * @return array<string, string>
      */
-    public static function defaults(): array
+    public static function thresholdDefaults(): array
     {
         return [
             'mortality_daily_threshold' => '5',
@@ -23,6 +24,38 @@ class FarmSetting extends Model
             'visitor_max_hours' => '4',
             'harvest_age_days' => '35',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function generalDefaults(): array
+    {
+        return [
+            'farm_name' => 'Riamel Poultry Farm',
+            'integrator_name' => 'Vitarich',
+            'farm_address' => 'Kidapawan City',
+            'farm_contact_number' => '',
+            'farm_logo_path' => '',
+            'system_description' => 'Operational poultry farm management for Riamel Poultry Farm.',
+            'default_harvest_age_days' => '35',
+            'default_pagination_size' => '30',
+            'timezone' => 'Asia/Manila',
+            'date_format' => 'F j, Y',
+            'notify_manager_high_mortality' => '1',
+            'notify_secretary_low_inventory' => '1',
+            'notify_environmental_anomalies' => '1',
+            'notify_batch_harvest_age' => '1',
+            'notify_visitor_overstay' => '1',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function defaults(): array
+    {
+        return array_merge(static::thresholdDefaults(), static::generalDefaults());
     }
 
     public static function ensureDefaults(): void
@@ -46,6 +79,83 @@ class FarmSetting extends Model
     {
         static::query()->updateOrCreate(['key' => $key], ['value' => (string) $value]);
         Cache::forget('farm_settings');
+    }
+
+    public static function logoUrl(): ?string
+    {
+        $path = static::getValue('farm_logo_path');
+
+        if (! $path || ! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($path);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function timezoneOptions(): array
+    {
+        return [
+            'Asia/Manila' => 'Asia/Manila (Philippines)',
+            'Asia/Singapore' => 'Asia/Singapore',
+            'UTC' => 'UTC',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function dateFormatOptions(): array
+    {
+        return [
+            'F j, Y' => 'Month Day, Year',
+            'M j, Y' => 'Mon Day, Year',
+            'Y-m-d' => 'Year-Month-Day',
+        ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public static function paginationSizeOptions(): array
+    {
+        return [15, 25, 30, 50, 100];
+    }
+
+    /**
+     * @return list<array{key: string, label: string, description: string}>
+     */
+    public static function notificationToggleFields(): array
+    {
+        return [
+            [
+                'key' => 'notify_manager_high_mortality',
+                'label' => 'Notify manager on high mortality',
+                'description' => 'Send alerts when daily mortality exceeds the farm threshold.',
+            ],
+            [
+                'key' => 'notify_secretary_low_inventory',
+                'label' => 'Notify secretary on low inventory',
+                'description' => 'Alert when feed, medicine, or supplies fall below reorder levels.',
+            ],
+            [
+                'key' => 'notify_environmental_anomalies',
+                'label' => 'Notify on environmental anomalies',
+                'description' => 'Alert when temperature or humidity readings are outside safe ranges.',
+            ],
+            [
+                'key' => 'notify_batch_harvest_age',
+                'label' => 'Notify when a batch reaches harvest age',
+                'description' => 'Remind staff when a growing batch reaches the harvest alert age.',
+            ],
+            [
+                'key' => 'notify_visitor_overstay',
+                'label' => 'Notify when visitors exceed allowed duration',
+                'description' => 'Alert when a visitor remains on site longer than the overstay limit.',
+            ],
+        ];
     }
 
     public static function mortalityThreshold(): int

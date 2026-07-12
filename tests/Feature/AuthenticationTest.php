@@ -33,7 +33,9 @@ class AuthenticationTest extends TestCase
             'password' => 'wrong-password',
         ]);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors('email');
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('email')
+            ->assertJsonPath('errors.email.0', 'The email or password you entered is incorrect. Please try again.');
     }
 
     public function test_login_requires_email_and_password(): void

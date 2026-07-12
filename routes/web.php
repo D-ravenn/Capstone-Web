@@ -16,6 +16,7 @@ use App\Http\Controllers\Web\ObservationController;
 use App\Http\Controllers\Web\PoultryBatchController;
 use App\Http\Controllers\Web\PoultryHouseController;
 use App\Http\Controllers\Web\ReportController;
+use App\Http\Controllers\Web\RulesThresholdsController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Controllers\Web\VisitorController;
@@ -27,7 +28,9 @@ Route::get('/', [HomeController::class, 'landing'])->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('login.submit');
 });
 
 Route::middleware('auth')->group(function () {
@@ -84,9 +87,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/inventory/{inventory}/stock-out', [InventoryController::class, 'stockOut'])->name('web.inventory.stock-out');
     Route::get('/inventory/{inventory}/transactions', [InventoryController::class, 'transactions'])->name('web.inventory.transactions');
 
-    // Farm settings (alert thresholds)
+    // Farm settings
     Route::get('/settings', [SettingsController::class, 'edit'])->name('web.settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('web.settings.update');
+    Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('web.settings.password');
+
+    // Alert thresholds (legacy farm settings data)
+    Route::get('/rules-thresholds', [RulesThresholdsController::class, 'edit'])->name('web.rules-thresholds.edit');
+    Route::put('/rules-thresholds', [RulesThresholdsController::class, 'update'])->name('web.rules-thresholds.update');
 
     // Feed records
     Route::get('/feed-records', [FeedRecordController::class, 'index'])->name('web.feed-records.index');

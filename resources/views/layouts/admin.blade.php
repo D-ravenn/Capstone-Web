@@ -53,6 +53,7 @@
                 ['route' => 'web.notifications.index', 'label' => 'Notifications', 'match' => 'web.notifications.*', 'icon' => 'bell'],
                 ['route' => 'web.finance.index', 'label' => 'Revenue & Finance', 'match' => 'web.finance.*', 'icon' => 'finance'],
                 ['route' => 'web.weight-analytics.index', 'label' => 'Weight Analytics', 'match' => 'web.weight-analytics.*', 'icon' => 'analytics'],
+                ['route' => 'web.weight-pricing.index', 'label' => 'Weight Pricing', 'match' => 'web.weight-pricing.*', 'icon' => 'finance'],
             ],
         ],
         [
@@ -60,7 +61,7 @@
             'items' => [
                 ['route' => 'web.users.index', 'label' => 'Users', 'match' => 'web.users.*', 'icon' => 'users'],
                 ['route' => 'web.settings.edit', 'label' => 'Settings', 'match' => 'web.settings.*', 'icon' => 'settings'],
-                ['route' => 'web.weight-pricing.index', 'label' => 'Weight Pricing', 'match' => 'web.weight-pricing.*', 'icon' => 'settings'],
+                ['route' => 'web.rules-thresholds.edit', 'label' => 'Rules & Thresholds', 'match' => 'web.rules-thresholds.*', 'icon' => 'bell'],
             ],
         ],
     ];

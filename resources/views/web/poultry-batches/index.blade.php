@@ -5,16 +5,17 @@
 
 @section('content')
 <div class="page-shell">
-<div class="page-header">
-    <div>
-        <h1>Poultry Batches</h1>
-        <p class="page-subtitle">Track flock arrivals, population, and batch status.</p>
-    </div>
-    <a href="{{ route('web.poultry-batches.create') }}" class="btn btn-primary">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-        Add batch
-    </a>
-</div>
+    <x-page.header
+        title="Poultry Batches"
+        subtitle="Track flock arrivals, population, and batch status."
+    >
+        <x-slot:actions>
+            <a href="{{ route('web.poultry-batches.create') }}" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                Add batch
+            </a>
+        </x-slot:actions>
+    </x-page.header>
 
 <div class="card">
     <form method="GET" class="filters">
