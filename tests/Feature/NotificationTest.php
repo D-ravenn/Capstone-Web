@@ -59,8 +59,8 @@ class NotificationTest extends TestCase
             'name' => 'New Worker',
             'email' => 'worker@example.com',
             'role' => 'flockman',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
         ])->assertCreated();
 
         $this->assertDatabaseHas('notifications', [

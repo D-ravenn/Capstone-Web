@@ -13,6 +13,7 @@ class DashboardLayoutService
     {
         return [
             ['id' => 'kpi_summary', 'collapsed' => false, 'minimized' => false],
+            ['id' => 'todays_farm_summary', 'collapsed' => false, 'minimized' => false],
             ['id' => 'todays_tasks', 'collapsed' => false, 'minimized' => false],
             ['id' => 'farm_health', 'collapsed' => false, 'minimized' => false],
             ['id' => 'mortality_trend', 'collapsed' => false, 'minimized' => false],

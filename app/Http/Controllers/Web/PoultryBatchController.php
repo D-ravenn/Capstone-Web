@@ -89,10 +89,11 @@ class PoultryBatchController extends Controller
                 'batch_code' => PoultryBatch::nextBatchCode(),
                 'poultry_house_id' => $validated['poultry_house_id'],
                 'breed' => $validated['breed'],
-                'supplier' => $validated['supplier'] ?? null,
+                'supplier' => $validated['supplier'] ?? '',
                 'supplier_company' => $validated['supplier_company'] ?? 'Vitarich',
                 'arrival_date' => $validated['arrival_date'],
-                'expected_harvest_date' => $validated['expected_harvest_date'] ?? null,
+                'expected_harvest_date' => $validated['expected_harvest_date']
+                    ?? PoultryBatch::expectedHarvestDateFrom($validated['arrival_date']),
                 'bird_count' => $validated['bird_count'],
                 'current_population' => $validated['bird_count'],
                 'remarks' => $validated['remarks'] ?? null,
@@ -170,7 +171,7 @@ class PoultryBatchController extends Controller
             $poultryBatch->fill([
                 'poultry_house_id' => (int) $validated['poultry_house_id'],
                 'breed' => $validated['breed'],
-                'supplier' => $validated['supplier'] ?? null,
+                'supplier' => $validated['supplier'] ?? '',
                 'arrival_date' => $validated['arrival_date'],
                 'expected_harvest_date' => $validated['expected_harvest_date'] ?? null,
                 'bird_count' => (int) $validated['bird_count'],

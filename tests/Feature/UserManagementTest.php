@@ -49,8 +49,8 @@ class UserManagementTest extends TestCase
             'name' => 'New Flockman',
             'email' => 'newflockman@riamelfarm.com',
             'role' => 'flockman',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
         ]);
 
         $response->assertCreated()->assertJsonPath('user.is_active', true);
@@ -65,8 +65,8 @@ class UserManagementTest extends TestCase
             'name' => 'Pending Worker',
             'email' => 'pending@riamelfarm.com',
             'role' => 'flockman',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
         ]);
 
         $response->assertCreated()->assertJsonPath('user.is_active', false);

@@ -3,8 +3,10 @@
 namespace App\Http\Requests\PoultryBatch;
 
 use App\Enums\UserRole;
+use App\Models\PoultryBatch;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdatePoultryBatchRequest extends FormRequest
 {
@@ -62,6 +64,37 @@ class UpdatePoultryBatchRequest extends FormRequest
                 Rule::exists('users', 'id')
                     ->where(fn ($query) => $query->where('role', UserRole::Flockman->value)),
             ],
+        ];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                /** @var PoultryBatch|null $batch */
+                $batch = $this->route('poultry_batch');
+
+                if (! $batch) {
+                    return;
+                }
+
+                $requestedCount = $this->integer('bird_count');
+
+                if ($requestedCount !== $batch->bird_count
+                    && $batch->current_population !== $batch->bird_count) {
+                    $validator->errors()->add(
+                        'bird_count',
+                        'Bird count cannot be changed after monitoring has started.',
+                    );
+                }
+            },
         ];
     }
 }

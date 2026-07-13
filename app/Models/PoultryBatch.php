@@ -176,6 +176,13 @@ class PoultryBatch extends Model
         return sprintf('PB-%06d', $numericPart + 1);
     }
 
+    public static function expectedHarvestDateFrom(string $arrivalDate): string
+    {
+        return \Illuminate\Support\Carbon::parse($arrivalDate)
+            ->addDays(FarmSetting::harvestAgeDays())
+            ->toDateString();
+    }
+
     /**
      * Current age of the flock.
      */

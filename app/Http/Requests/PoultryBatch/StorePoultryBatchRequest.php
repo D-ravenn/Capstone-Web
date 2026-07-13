@@ -3,8 +3,10 @@
 namespace App\Http\Requests\PoultryBatch;
 
 use App\Enums\UserRole;
+use App\Models\PoultryHouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StorePoultryBatchRequest extends FormRequest
 {
@@ -67,6 +69,29 @@ class StorePoultryBatchRequest extends FormRequest
                 Rule::exists('users', 'id')
                     ->where(fn ($query) => $query->where('role', UserRole::Flockman->value)),
             ],
+        ];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $house = PoultryHouse::query()->find($this->integer('poultry_house_id'));
+
+                if ($house && $this->integer('bird_count') > $house->capacity) {
+                    $validator->errors()->add(
+                        'bird_count',
+                        'Bird count cannot exceed the poultry house capacity.',
+                    );
+                }
+            },
         ];
     }
 }

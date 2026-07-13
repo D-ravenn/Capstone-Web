@@ -60,6 +60,18 @@
         }).catch(() => {});
     }
 
+    function initColumnSortables() {
+        container.querySelectorAll('[data-dashboard-column]').forEach((column) => {
+            Sortable.create(column, {
+                animation: 200,
+                handle: '.dash-widget__drag',
+                draggable: '.dash-widget',
+                group: 'dashboard-widgets',
+                onEnd: saveLayout,
+            });
+        });
+    }
+
     container.querySelectorAll('[data-widget-collapse]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const widget = btn.closest('.dash-widget');
@@ -99,13 +111,13 @@
     });
 
     if (typeof Sortable !== 'undefined') {
-        container.querySelectorAll('[data-dashboard-column]').forEach((column) => {
-            Sortable.create(column, {
-                handle: '.dash-widget__drag',
-                animation: 200,
-                group: 'dashboard-widgets',
-                onEnd: saveLayout,
-            });
+        Sortable.create(container, {
+            animation: 200,
+            handle: '.dash-widget__drag',
+            draggable: '> .dash-widget--full',
+            onEnd: saveLayout,
         });
+
+        initColumnSortables();
     }
 })();

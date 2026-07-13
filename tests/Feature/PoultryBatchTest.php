@@ -21,17 +21,17 @@ class PoultryBatchTest extends TestCase
             $response = $this->actingAs($user, 'sanctum')->postJson('/api/poultry-batches', [
                 'poultry_house_id' => $house->id,
                 'breed' => 'Cobb 500',
-                'initial_quantity' => 38000,
+                'bird_count' => 38000,
                 'arrival_date' => now()->toDateString(),
             ]);
 
             $response->assertCreated()
                 ->assertJsonPath('batch.breed', 'Cobb 500')
-                ->assertJsonPath('batch.current_quantity', 38000)
-                ->assertJsonPath('batch.status', 'active');
+                ->assertJsonPath('batch.current_population', 38000)
+                ->assertJsonPath('batch.status', 'growing');
 
             $this->assertMatchesRegularExpression(
-                '/^B-\d{4}-\d{3}$/',
+                '/^PB-\d{6}$/',
                 $response->json('batch.batch_code'),
             );
         }
@@ -55,10 +55,10 @@ class PoultryBatchTest extends TestCase
         $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
             'poultry_house_id' => $house->id,
             'breed' => 'Ross 308',
-            'initial_quantity' => 1000,
+            'bird_count' => 1000,
             'arrival_date' => now()->toDateString(),
         ])->assertUnprocessable()
-            ->assertJsonValidationErrors('poultry_house_id');
+            ->assertJsonPath('message', 'This poultry house already has an active batch.');
     }
 
     public function test_harvested_house_can_receive_new_batch(): void
@@ -70,7 +70,7 @@ class PoultryBatchTest extends TestCase
         $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
             'poultry_house_id' => $house->id,
             'breed' => 'Ross 308',
-            'initial_quantity' => 1000,
+            'bird_count' => 1000,
             'arrival_date' => now()->toDateString(),
         ])->assertCreated();
     }
@@ -83,10 +83,10 @@ class PoultryBatchTest extends TestCase
         $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
             'poultry_house_id' => $house->id,
             'breed' => 'Cobb 500',
-            'initial_quantity' => 45000,
+            'bird_count' => 45000,
             'arrival_date' => now()->toDateString(),
         ])->assertUnprocessable()
-            ->assertJsonValidationErrors('initial_quantity');
+            ->assertJsonValidationErrors('bird_count');
     }
 
     public function test_archived_house_cannot_receive_batch(): void
@@ -97,10 +97,10 @@ class PoultryBatchTest extends TestCase
         $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
             'poultry_house_id' => $house->id,
             'breed' => 'Cobb 500',
-            'initial_quantity' => 1000,
+            'bird_count' => 1000,
             'arrival_date' => now()->toDateString(),
         ])->assertUnprocessable()
-            ->assertJsonValidationErrors('poultry_house_id');
+            ->assertJsonPath('message', 'Archived poultry houses cannot receive new batches.');
     }
 
     public function test_flockmen_can_be_assigned_to_batch(): void
@@ -112,7 +112,7 @@ class PoultryBatchTest extends TestCase
         $response = $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
             'poultry_house_id' => $house->id,
             'breed' => 'Cobb 500',
-            'initial_quantity' => 1000,
+            'bird_count' => 1000,
             'arrival_date' => now()->toDateString(),
             'flockman_ids' => $flockmen->pluck('id')->all(),
         ]);
@@ -129,11 +129,11 @@ class PoultryBatchTest extends TestCase
         $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
             'poultry_house_id' => $house->id,
             'breed' => 'Cobb 500',
-            'initial_quantity' => 1000,
+            'bird_count' => 1000,
             'arrival_date' => now()->toDateString(),
             'flockman_ids' => [$secretary->id],
         ])->assertUnprocessable()
-            ->assertJsonValidationErrors('flockman_ids');
+            ->assertJsonValidationErrors('flockman_ids.0');
     }
 
     public function test_flockman_sees_only_assigned_active_batches(): void
@@ -169,7 +169,7 @@ class PoultryBatchTest extends TestCase
             ->putJson("/api/poultry-batches/{$batch->id}", [
                 'poultry_house_id' => $batch->poultry_house_id,
                 'breed' => 'Changed',
-                'initial_quantity' => $batch->initial_quantity,
+                'bird_count' => $batch->bird_count,
                 'arrival_date' => $batch->arrival_date->toDateString(),
             ])->assertUnprocessable();
     }
@@ -192,18 +192,18 @@ class PoultryBatchTest extends TestCase
     {
         $manager = User::factory()->manager()->create();
         $batch = PoultryBatch::factory()->create([
-            'initial_quantity' => 1000,
-            'current_quantity' => 990, // deaths already recorded
+            'bird_count' => 1000,
+            'current_population' => 990, // deaths already recorded
         ]);
 
         $this->actingAs($manager, 'sanctum')
             ->putJson("/api/poultry-batches/{$batch->id}", [
                 'poultry_house_id' => $batch->poultry_house_id,
                 'breed' => $batch->breed,
-                'initial_quantity' => 1200,
+                'bird_count' => 1200,
                 'arrival_date' => $batch->arrival_date->toDateString(),
             ])->assertUnprocessable()
-            ->assertJsonValidationErrors('initial_quantity');
+            ->assertJsonValidationErrors('bird_count');
     }
 
     public function test_batch_history_via_status_filter(): void

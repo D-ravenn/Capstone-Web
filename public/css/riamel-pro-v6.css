@@ -816,6 +816,47 @@ table.data .table-actions .btn {
 
 .task-list__label:hover { text-decoration: underline; }
 
+.farm-summary-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+}
+
+.farm-summary-list__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgba(27, 94, 32, 0.12);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.farm-summary-list__label::before {
+    content: '•';
+    margin-right: 0.45rem;
+    color: #2e7d32;
+    font-weight: 700;
+}
+
+.farm-summary-list__label {
+    color: #3d4a3d;
+    font-weight: 500;
+}
+
+.farm-summary-list__value {
+    color: #1b5e20;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.farm-summary-list__value--alert {
+    color: #c62828;
+}
+
 .farm-health-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

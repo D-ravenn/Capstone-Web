@@ -3,7 +3,6 @@
 namespace App\Http\Requests\PoultryHouse;
 
 use App\Enums\HouseStatus;
-use Illuminate\Foundation\Http\FormRequest;
 use App\Rules\UniquePoultryHouseName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

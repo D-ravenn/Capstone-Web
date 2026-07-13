@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ApprovalRequest;
 use App\Models\FeedRecord;
 use App\Models\InventoryItem;
+use App\Models\MedicineRecord;
 use App\Models\MortalityRecord;
 use App\Models\PoultryBatch;
 use App\Models\User;
@@ -23,6 +24,13 @@ class DashboardTest extends TestCase
             'record_date' => now()->toDateString(),
             'death_count' => 4,
         ]);
+        FeedRecord::factory()->create([
+            'record_date' => now()->toDateString(),
+            'quantity' => 120,
+        ]);
+        MedicineRecord::factory()->count(3)->create([
+            'record_date' => now()->toDateString(),
+        ]);
         InventoryItem::factory()->lowStock()->create();
 
         $response = $this->actingAs($manager, 'sanctum')
@@ -30,11 +38,23 @@ class DashboardTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('mortality_today', 4)
+            ->assertJsonPath('todays_farm_summary.mortality_birds', 4)
+            ->assertJsonPath('todays_farm_summary.feed_consumed', 120)
+            ->assertJsonPath('todays_farm_summary.medicine_records', 3)
+            ->assertJsonPath('todays_farm_summary.inventory_alerts', 1)
             ->assertJsonStructure([
                 'active_batches',
                 'low_stock_items',
                 'recent_monitoring',
                 'production_summary',
+                'todays_farm_summary' => [
+                    'mortality_birds',
+                    'feed_consumed',
+                    'feed_unit',
+                    'medicine_records',
+                    'visitors_checked_in',
+                    'inventory_alerts',
+                ],
                 'alerts',
                 'todays_tasks',
                 'farm_health',

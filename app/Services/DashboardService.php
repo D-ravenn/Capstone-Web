@@ -158,6 +158,15 @@ class DashboardService
             'low_stock_items' => $lowStockItems->values(),
             'recent_monitoring' => $recentMonitoring,
             'production_summary' => $productionSummary,
+            'todays_farm_summary' => $this->todaysFarmSummary(
+                $user,
+                $today,
+                $batchIds,
+                $mortalityToday,
+                $feedToday,
+                $visitorsToday,
+                (int) ($productionSummary['low_stock_count'] ?? 0),
+            ),
             'alerts' => $alerts,
             'house_status_chart' => $this->houseStatusChart(),
             'monthly_analytics' => $this->monthlyAnalytics($batchIds, $user),
@@ -493,6 +502,33 @@ class DashboardService
             'trend_arrow' => $arrow,
             'trend_label' => $label,
             'trend_delta' => $delta,
+        ];
+    }
+
+    /**
+     * @return array<string, int|float|string>
+     */
+    private function todaysFarmSummary(
+        User $user,
+        string $today,
+        ?Collection $batchIds,
+        int $mortalityToday,
+        float $feedToday,
+        int $visitorsToday,
+        int $inventoryAlerts,
+    ): array {
+        $medicineRecordsToday = (int) MedicineRecord::query()
+            ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
+            ->whereDate('record_date', $today)
+            ->count();
+
+        return [
+            'mortality_birds' => $mortalityToday,
+            'feed_consumed' => round($feedToday, 1),
+            'feed_unit' => 'kg',
+            'medicine_records' => $medicineRecordsToday,
+            'visitors_checked_in' => $visitorsToday,
+            'inventory_alerts' => $inventoryAlerts,
         ];
     }
 

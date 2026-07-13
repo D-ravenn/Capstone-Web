@@ -11,6 +11,12 @@
             'icon' => 'kpi',
             'span' => 'full',
         ],
+        'todays_farm_summary' => [
+            'title' => "Today's Summary",
+            'description' => "Today's farm activity at a glance.",
+            'icon' => 'chart',
+            'span' => 'half',
+        ],
         'todays_tasks' => [
             'title' => "Today's tasks",
             'description' => 'Action items that need attention before end of day.',
@@ -95,9 +101,10 @@
             'span' => 'full',
         ],
     ];
+
     $layoutSections = [];
     $columnBuffer = ['left' => [], 'right' => []];
-    $halfIndex = 0;
+    $placeLeft = true;
 
     foreach ($dashboardLayout as $widget) {
         $span = $widgetMeta[$widget['id']]['span'] ?? 'half';
@@ -106,19 +113,19 @@
             if ($columnBuffer['left'] !== [] || $columnBuffer['right'] !== []) {
                 $layoutSections[] = ['type' => 'columns', 'left' => $columnBuffer['left'], 'right' => $columnBuffer['right']];
                 $columnBuffer = ['left' => [], 'right' => []];
-                $halfIndex = 0;
+                $placeLeft = true;
             }
 
             $layoutSections[] = ['type' => 'full', 'widgets' => [$widget]];
             continue;
         }
 
-        if ($halfIndex % 2 === 0) {
+        if ($placeLeft) {
             $columnBuffer['left'][] = $widget;
         } else {
             $columnBuffer['right'][] = $widget;
         }
-        $halfIndex++;
+        $placeLeft = ! $placeLeft;
     }
 
     if ($columnBuffer['left'] !== [] || $columnBuffer['right'] !== []) {

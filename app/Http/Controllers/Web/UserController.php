@@ -115,7 +115,10 @@ class UserController extends Controller
                     NotificationType::ApprovalRequest,
                     'New user registration',
                     "{$actor->name} submitted {$user->name} for approval.",
-                    ['approval_type' => 'user_registration', 'user_id' => $user->id],
+                    data: [
+                        'approval_type' => 'user_registration',
+                        'user_id' => $user->id,
+                    ],
                 );
             }
         });
