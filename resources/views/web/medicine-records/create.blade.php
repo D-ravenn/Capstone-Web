@@ -8,13 +8,12 @@
         <h1>Record medicine</h1>
         <p class="page-subtitle">Log what was administered after following the farm medication chart. Stock is deducted automatically.</p>
     </div>
-    <a href="{{ route('web.medicine-records.index') }}" class="btn btn-outline">Cancel</a>
 </div>
 
 <form method="POST" action="{{ route('web.medicine-records.store') }}" class="form-page form-stack" data-loading data-loading-label="Saving record…" data-guard-unsaved>
     @csrf
 
-    <x-form.section title="Medicine record">
+    <x-form.section title="Medicine record" class="form-section--full">
         <x-form.field label="Batch" name="poultry_batch_id" type="select" required>
             <option value="">Select batch</option>
             @foreach ($batches as $batch)
@@ -45,7 +44,7 @@
 
     <div class="form-actions" style="border-top:none;padding-top:0;">
         <button type="submit" class="btn btn-primary">Save medicine record</button>
-        <a href="{{ route('web.medicine-records.index') }}" class="btn btn-outline">Cancel</a>
+        <a href="{{ route('web.medicine-records.index') }}" class="btn btn-danger">Cancel</a>
     </div>
 </form>
 @endsection
