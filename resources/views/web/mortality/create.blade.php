@@ -20,7 +20,7 @@
 
     </div>
 
-    <a href="{{ route('web.mortality.index') }}" class="btn btn-outline">Cancel</a>
+
 
 </div>
 
