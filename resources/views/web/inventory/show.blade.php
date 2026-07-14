@@ -66,7 +66,7 @@
             <input id="qty_in" type="number" step="0.01" min="0.01" name="quantity" required>
             <label for="remarks_in">Remarks</label>
             <input id="remarks_in" type="text" name="remarks">
-            <button type="submit" class="btn btn-primary">Add stock</button>
+            <button type="submit" class="btn btn-primary" style="margin-top:0.75rem;">Add stock</button>
         </form>
     </div>
     <div class="card">
@@ -81,7 +81,7 @@
             <input id="qty_out" type="number" step="0.01" min="0.01" name="quantity" required>
             <label for="remarks_out">Remarks</label>
             <input id="remarks_out" type="text" name="remarks">
-            <button type="submit" class="btn btn-danger">Deduct stock</button>
+            <button type="submit" class="btn btn-danger" style="margin-top:0.75rem;">Deduct stock</button>
         </form>
     </div>
 </div>
