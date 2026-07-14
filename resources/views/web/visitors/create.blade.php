@@ -8,7 +8,7 @@
     <a href="{{ route('web.visitors.index') }}" class="btn btn-outline">Back</a>
 </div>
 
-<div class="card" style="max-width:640px;">
+<div class="card" style="max-width:1180px;">
     <form method="POST" action="{{ route('web.visitors.store') }}">
         @csrf
         <label for="visitor_name">Visitor name</label>
