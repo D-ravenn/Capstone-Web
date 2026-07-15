@@ -13,6 +13,7 @@ use App\Http\Resources\UserResource;
 use App\Models\ApprovalRequest;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Services\PoultryHouseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -22,6 +23,7 @@ class UserController extends Controller
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly PoultryHouseService $poultryHouseService,
     ) {}
     /**
      * List users with optional search and role/status filters.
@@ -55,8 +57,12 @@ class UserController extends Controller
         $actor = $request->user();
         $isManager = $actor->isManager();
         $validated = $request->validated();
+        $houseIds = isset($validated['poultry_house_id'])
+            ? [(int) $validated['poultry_house_id']]
+            : [];
+        unset($validated['poultry_house_id']);
 
-        $user = DB::transaction(function () use ($validated, $actor, $isManager) {
+        $user = DB::transaction(function () use ($validated, $actor, $isManager, $houseIds) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -65,6 +71,8 @@ class UserController extends Controller
                 'password' => $validated['password'],
                 'is_active' => $isManager,
             ]);
+
+            $this->poultryHouseService->syncAssignedHouses($user, $houseIds);
 
             if (! $isManager) {
                 ApprovalRequest::create([
@@ -90,7 +98,7 @@ class UserController extends Controller
                 );
             }
 
-            return $user;
+            return $user->load('assignedHouses');
         });
 
         return response()->json([
@@ -103,22 +111,29 @@ class UserController extends Controller
 
     public function show(User $user): JsonResponse
     {
-        return response()->json(['user' => new UserResource($user)]);
+        return response()->json(['user' => new UserResource($user->load('assignedHouses'))]);
     }
 
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
         $validated = $request->validated();
+        $houseIds = isset($validated['poultry_house_id'])
+            ? [(int) $validated['poultry_house_id']]
+            : [];
+        unset($validated['poultry_house_id']);
 
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
 
-        $user->update($validated);
+        DB::transaction(function () use ($user, $validated, $houseIds) {
+            $user->update($validated);
+            $this->poultryHouseService->syncAssignedHouses($user->fresh(), $houseIds);
+        });
 
         return response()->json([
             'message' => 'User updated successfully.',
-            'user' => new UserResource($user),
+            'user' => new UserResource($user->fresh()->load('assignedHouses')),
         ]);
     }
 

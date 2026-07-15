@@ -44,11 +44,10 @@
     </x-form.section>
 
     <div class="form-actions" style="border-top:none;padding-top:0;">
+        <a href="{{ route('web.feed-records.index') }}" class="btn btn-outline">Cancel</a>
         <button type="submit" class="btn btn-primary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
             Save feed record
         </button>
-        <a href="{{ route('web.feed-records.index') }}" class="btn btn-danger">Cancel</a>
     </div>
 </form>
 @endsection

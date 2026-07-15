@@ -53,9 +53,9 @@ class MortalityImageController extends Controller
         $user = $request->user();
 
         if ($user->isFlockman()) {
-            $assigned = $record->batch?->flockmen()->whereKey($user->id)->exists();
-            if (! $assigned) {
-                abort(403, 'You are not assigned to this batch.');
+            $batch = $record->batch;
+            if (! $batch || ! $user->canAccessBatch($batch)) {
+                abort(403, 'You are not assigned to the poultry house for this batch.');
             }
         }
     }

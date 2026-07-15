@@ -15,7 +15,8 @@ class FarmObservationTest extends TestCase
     private function assignedFlockman(PoultryBatch $batch): User
     {
         $flockman = User::factory()->flockman()->create();
-        $batch->flockmen()->sync([$flockman->id]);
+        $batch->poultryHouse->flockmen()->syncWithoutDetaching([$flockman->id]);
+        $batch->flockmen()->syncWithoutDetaching([$flockman->id]);
 
         return $flockman;
     }

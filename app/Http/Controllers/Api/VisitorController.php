@@ -7,6 +7,7 @@ use App\Http\Requests\Visitor\CheckOutVisitorRequest;
 use App\Http\Requests\Visitor\StoreVisitorRequest;
 use App\Http\Resources\VisitorResource;
 use App\Models\Visitor;
+use App\Services\VisitorSignatureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -38,12 +39,15 @@ class VisitorController extends Controller
         return VisitorResource::collection($visitors);
     }
 
-    public function store(StoreVisitorRequest $request): JsonResponse
+    public function store(StoreVisitorRequest $request, VisitorSignatureService $signatures): JsonResponse
     {
         $validated = $request->validated();
+        $signaturePath = $signatures->storeFromDataUrl($validated['signature']);
+        unset($validated['signature']);
 
         $visitor = Visitor::create([
             ...$validated,
+            'signature_path' => $signaturePath,
             'qr_code' => Visitor::nextQrCode(),
             'registered_by' => $request->user()->id,
         ]);
@@ -100,20 +104,36 @@ class VisitorController extends Controller
 
         $action = $validated['action'] ?? 'lookup';
 
-        if ($action === 'check_out') {
-            if (! $visitor->isCheckedIn()) {
-                return response()->json([
-                    'message' => 'Visitor is already checked out.',
-                    'visitor' => new VisitorResource($visitor),
-                ], 422);
-            }
-
-            $visitor->update(['time_out' => now()->format('H:i')]);
-            $visitor->refresh();
+        if ($action === 'lookup') {
+            return response()->json([
+                'message' => $visitor->isCheckedIn()
+                    ? ($visitor->isQrValid() ? 'Visitor QR validated.' : 'Visitor found (QR inactive or expired).')
+                    : 'Visitor found (already checked out).',
+                'visitor' => new VisitorResource($visitor->load('registrar')),
+            ]);
         }
 
+        if (! $visitor->isQrValid()) {
+            $reason = ! $visitor->qr_active ? 'deactivated' : 'expired';
+
+            return response()->json([
+                'message' => "This QR code is {$reason} and cannot be used for check-out.",
+                'visitor' => new VisitorResource($visitor),
+            ], 422);
+        }
+
+        if (! $visitor->isCheckedIn()) {
+            return response()->json([
+                'message' => 'Visitor is already checked out.',
+                'visitor' => new VisitorResource($visitor),
+            ], 422);
+        }
+
+        $visitor->update(['time_out' => now()->format('H:i')]);
+        $visitor->refresh();
+
         return response()->json([
-            'message' => $action === 'check_out' ? 'Visitor checked out via QR.' : 'Visitor QR validated.',
+            'message' => 'Visitor checked out via QR.',
             'visitor' => new VisitorResource($visitor->load('registrar')),
         ]);
     }

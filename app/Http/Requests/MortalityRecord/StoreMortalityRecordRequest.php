@@ -30,7 +30,7 @@ class StoreMortalityRecordRequest extends FormRequest
             'cause' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
-            'photos' => ['nullable', 'array', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
+            'photos' => ['required', 'array', 'min:1', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
             'photos.*' => $photoRules,
             'images' => ['nullable', 'array', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
             'images.*' => $photoRules,
@@ -82,6 +82,15 @@ class StoreMortalityRecordRequest extends FormRequest
                 }
 
                 $photos = $this->photoFiles();
+                if ($photos === []) {
+                    $validator->errors()->add(
+                        'photos',
+                        'At least one photo is required to verify mortality records.',
+                    );
+
+                    return;
+                }
+
                 if (count($photos) > MortalityImageService::MAX_IMAGES_PER_RECORD) {
                     $validator->errors()->add(
                         'photos',
@@ -101,11 +110,10 @@ class StoreMortalityRecordRequest extends FormRequest
                     );
                 }
 
-                if ($user->isFlockman()
-                    && ! $batch->flockmen()->whereKey($user->id)->exists()) {
+                if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
                     $validator->errors()->add(
                         'poultry_batch_id',
-                        'You are not assigned to this batch.',
+                        'You are not assigned to the poultry house for this batch.',
                     );
                 }
 

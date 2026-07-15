@@ -7,14 +7,40 @@
     <x-page.header
         title="Settings"
         subtitle="Farm profile, system preferences, and account options for daily operations."
-    />
+    >
+        @if ($canEdit)
+            <x-slot:actions>
+                <button
+                    type="submit"
+                    form="settings-form"
+                    id="settings-save-btn"
+                    class="btn btn-outline settings-save-btn is-saved"
+                    disabled
+                    aria-live="polite"
+                >
+                    Saved
+                </button>
+            </x-slot:actions>
+        @endif
+    </x-page.header>
 
     <p class="settings-note">
         Alert thresholds and monitoring rules are managed separately under
         <a href="{{ route('web.rules-thresholds.edit') }}">Farm rules & thresholds</a>.
     </p>
 
-    <form method="POST" action="{{ route('web.settings.update') }}" enctype="multipart/form-data" class="settings-sections" data-guard-unsaved data-loading data-loading-label="Saving settings…">
+    <form
+        id="settings-form"
+        method="POST"
+        action="{{ route('web.settings.update') }}"
+        enctype="multipart/form-data"
+        class="settings-sections"
+        data-guard-unsaved
+        data-loading
+        data-loading-label="Saving settings…"
+        data-settings-form
+        data-start-dirty="{{ $errors->any() ? '1' : '0' }}"
+    >
         @csrf
         @method('PUT')
 
@@ -124,13 +150,9 @@
             </div>
         </section>
 
-        @if ($canEdit)
-            <div class="settings-actions">
-                <button type="submit" class="btn btn-primary">Save settings</button>
-            </div>
-        @else
+        @unless ($canEdit)
             <p class="muted settings-actions">Only the farm manager can change farm and system settings.</p>
-        @endif
+        @endunless
     </form>
 
     <section class="settings-card settings-card--account">
@@ -173,3 +195,65 @@
     </section>
 </div>
 @endsection
+
+@if ($canEdit)
+@push('scripts')
+<script>
+(() => {
+    const form = document.querySelector('[data-settings-form]');
+    const button = document.getElementById('settings-save-btn');
+    if (!form || !button) return;
+
+    const serialize = () => {
+        const data = new FormData(form);
+        const pairs = [];
+        for (const [key, value] of data.entries()) {
+            if (value instanceof File) {
+                pairs.push(`${key}=file:${value.name}:${value.size}:${value.lastModified}`);
+            } else {
+                pairs.push(`${key}=${String(value)}`);
+            }
+        }
+        return pairs.sort().join('&');
+    };
+
+    let baseline = serialize();
+    let fileTouched = false;
+
+    const setState = (dirty) => {
+        if (dirty) {
+            button.disabled = false;
+            button.textContent = 'Save changes';
+            button.classList.remove('btn-outline', 'is-saved');
+            button.classList.add('btn-primary', 'is-dirty');
+        } else {
+            button.disabled = true;
+            button.textContent = 'Saved';
+            button.classList.remove('btn-primary', 'is-dirty');
+            button.classList.add('btn-outline', 'is-saved');
+        }
+    };
+
+    const refresh = () => {
+        const dirty = fileTouched || serialize() !== baseline;
+        setState(dirty);
+        form.dataset.dirty = dirty ? '1' : '0';
+    };
+
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', (event) => {
+        if (event.target && event.target.type === 'file') {
+            fileTouched = Boolean(event.target.files && event.target.files.length);
+        }
+        refresh();
+    });
+
+    if (form.dataset.startDirty === '1') {
+        setState(true);
+    } else {
+        setState(false);
+    }
+})();
+</script>
+@endpush
+@endif

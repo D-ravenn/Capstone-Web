@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DashboardLayoutController;
 use App\Http\Controllers\Web\FeedRecordController;
 use App\Http\Controllers\Web\FinanceController;
+use App\Http\Controllers\Web\GlobalSearchController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\InventoryController;
 use App\Http\Controllers\Web\MedicineRecordController;
@@ -37,6 +38,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/dashboard/layout', [DashboardLayoutController::class, 'save'])->name('dashboard.layout.save');
     Route::post('/dashboard/layout/reset', [DashboardLayoutController::class, 'reset'])->name('dashboard.layout.reset');
+    Route::get('/search', [GlobalSearchController::class, 'index'])->name('web.search.index');
+    Route::get('/search/suggest', [GlobalSearchController::class, 'suggest'])->name('web.search.suggest');
     Route::post('/session/keep-alive', [AuthController::class, 'keepAlive'])->name('session.keep-alive');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -128,6 +131,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/visitors/scan', [VisitorController::class, 'scan'])->name('web.visitors.scan.submit');
     Route::post('/visitors', [VisitorController::class, 'store'])->name('web.visitors.store');
     Route::get('/visitors/{visitor}', [VisitorController::class, 'show'])->name('web.visitors.show');
+    Route::get('/visitors/{visitor}/signature', [VisitorController::class, 'signature'])->name('web.visitors.signature');
     Route::patch('/visitors/{visitor}/check-out', [VisitorController::class, 'checkOut'])->name('web.visitors.check-out');
     Route::patch('/visitors/{visitor}/deactivate-qr', [VisitorController::class, 'deactivateQr'])->name('web.visitors.deactivate-qr');
 

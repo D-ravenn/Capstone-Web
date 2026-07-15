@@ -18,11 +18,7 @@
 
     </div>
 
-    <a href="{{ route('web.finance.index') }}" class="btn btn-outline">Back</a>
-
 </div>
-
-
 
 <p class="vitarich-banner">
 
@@ -96,9 +92,9 @@
 
     <div class="form-actions-bar">
 
-        <button type="submit" class="btn btn-primary">Save revenue</button>
-
         <a href="{{ route('web.finance.index') }}" class="btn btn-outline">Cancel</a>
+
+        <button type="submit" class="btn btn-primary">Save revenue</button>
 
     </div>
 

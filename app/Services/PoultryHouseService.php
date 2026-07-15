@@ -2,31 +2,129 @@
 
 namespace App\Services;
 
+use App\Enums\BatchStatus;
+use App\Enums\UserRole;
+use App\Models\PoultryBatch;
 use App\Models\PoultryHouse;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class PoultryHouseService
 {
-    public function create(array $data, ?UploadedFile $image = null): PoultryHouse
+    public function create(array $data, ?UploadedFile $image = null, array $flockmanIds = []): PoultryHouse
     {
-        if ($image) {
-            $data['image_path'] = $this->storeImage($image);
-        }
+        return DB::transaction(function () use ($data, $image, $flockmanIds) {
+            if ($image) {
+                $data['image_path'] = $this->storeImage($image);
+            }
 
-        return PoultryHouse::create($data);
+            $house = PoultryHouse::create($data);
+            $this->syncFlockmen($house, $flockmanIds);
+
+            return $house->refresh()->load('flockmen');
+        });
     }
 
-    public function update(PoultryHouse $house, array $data, ?UploadedFile $image = null): PoultryHouse
+    public function update(
+        PoultryHouse $house,
+        array $data,
+        ?UploadedFile $image = null,
+        ?array $flockmanIds = null,
+    ): PoultryHouse {
+        return DB::transaction(function () use ($house, $data, $image, $flockmanIds) {
+            if ($image) {
+                $this->deleteImage($house);
+                $data['image_path'] = $this->storeImage($image);
+            }
+
+            $house->update($data);
+
+            if ($flockmanIds !== null) {
+                $this->syncFlockmen($house, $flockmanIds);
+            }
+
+            return $house->refresh()->load('flockmen');
+        });
+    }
+
+    /**
+     * Assign a flockman to poultry houses (source of truth for field access).
+     * Growing batches in affected houses stay aligned for reminders/legacy pivots.
+     *
+     * @param  array<int, int|string>  $houseIds
+     */
+    public function syncAssignedHouses(User $user, array $houseIds): void
     {
-        if ($image) {
-            $this->deleteImage($house);
-            $data['image_path'] = $this->storeImage($image);
+        if ($user->role !== UserRole::Flockman) {
+            $previousHouseIds = $user->assignedHouses()->pluck('poultry_houses.id')->all();
+            $user->assignedHouses()->sync([]);
+            $user->assignedBatches()->sync([]);
+            $this->realignGrowingBatchesForHouses($previousHouseIds);
+
+            return;
         }
 
-        $house->update($data);
+        $validIds = PoultryHouse::query()
+            ->notArchived()
+            ->whereIn('id', $houseIds)
+            ->pluck('id')
+            ->all();
 
-        return $house->refresh();
+        $previousHouseIds = $user->assignedHouses()->pluck('poultry_houses.id')->all();
+        $user->assignedHouses()->sync($validIds);
+
+        $this->realignGrowingBatchesForHouses(array_values(array_unique([
+            ...$previousHouseIds,
+            ...$validIds,
+        ])));
+    }
+
+    /**
+     * @param  list<int>  $houseIds
+     */
+    private function realignGrowingBatchesForHouses(array $houseIds): void
+    {
+        if ($houseIds === []) {
+            return;
+        }
+
+        $houses = PoultryHouse::query()
+            ->with('flockmen')
+            ->whereIn('id', $houseIds)
+            ->get();
+
+        foreach ($houses as $house) {
+            $staffIds = $house->flockmen->modelKeys();
+            $growingBatches = PoultryBatch::query()
+                ->where('poultry_house_id', $house->id)
+                ->where('status', BatchStatus::Growing)
+                ->get();
+
+            foreach ($growingBatches as $batch) {
+                $batch->flockmen()->sync($staffIds);
+            }
+        }
+    }
+
+    /**
+     * House staff is the source of truth. Growing batches in the house stay
+     * aligned so notifications and legacy batch pivots remain consistent.
+     *
+     * @param  array<int, int|string>  $flockmanIds
+     */
+    public function syncFlockmen(PoultryHouse $house, array $flockmanIds): void
+    {
+        $validIds = User::query()
+            ->where('role', UserRole::Flockman)
+            ->where('is_active', true)
+            ->whereIn('id', $flockmanIds)
+            ->pluck('id')
+            ->all();
+
+        $house->flockmen()->sync($validIds);
+        $this->realignGrowingBatchesForHouses([$house->id]);
     }
 
     public function archive(PoultryHouse $house): PoultryHouse

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -42,6 +43,11 @@ class PoultryHouse extends Model
     public function batches(): HasMany
     {
         return $this->hasMany(PoultryBatch::class);
+    }
+
+    public function flockmen(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'house_assignments')->withTimestamps();
     }
 
     public function isArchived(): bool

@@ -8,7 +8,6 @@
         <h1>Record expense</h1>
         <p class="page-subtitle">Operational costs for feed, medicine, labor, and more.</p>
     </div>
-    <a href="{{ route('web.finance.index') }}" class="btn btn-outline">Back</a>
 </div>
 
 <form method="POST" action="{{ route('web.finance.store-expense') }}" class="form-page form-stack" data-loading data-guard-unsaved>
@@ -26,8 +25,8 @@
         <x-form.field label="Description" name="description" type="textarea" placeholder="Supplier, invoice reference, notes…" :value="old('description')" />
     </x-form.section>
     <div class="form-actions-bar">
-        <button type="submit" class="btn btn-primary">Save expense</button>
         <a href="{{ route('web.finance.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save expense</button>
     </div>
 </form>
 @endsection

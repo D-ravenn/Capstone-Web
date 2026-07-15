@@ -48,10 +48,12 @@ class StoreFeedRecordRequest extends FormRequest
                     $validator->errors()->add('poultry_batch_id', 'Feed can only be recorded for active batches.');
                 }
 
-                // Flockmen may only record for batches assigned to them.
-                if ($user->isFlockman()
-                    && ! $batch->flockmen()->whereKey($user->id)->exists()) {
-                    $validator->errors()->add('poultry_batch_id', 'You are not assigned to this batch.');
+                // Flockmen may only record for houses they are assigned to.
+                if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
+                    $validator->errors()->add(
+                        'poultry_batch_id',
+                        'You are not assigned to the poultry house for this batch.',
+                    );
                 }
 
                 if ($item->category !== InventoryCategory::Feed) {

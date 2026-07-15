@@ -61,6 +61,19 @@ class UpdateUserRequest extends FormRequest
                 Password::defaults(),
             ],
 
+            'poultry_house_id' => [
+                Rule::requiredIf(fn () => $this->input('role') === UserRole::Flockman->value),
+                'nullable',
+                'integer',
+                Rule::exists('poultry_houses', 'id')->whereNull('archived_at'),
+            ],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'poultry_house_id.required' => 'Select a poultry house for this flockman.',
         ];
     }
 }

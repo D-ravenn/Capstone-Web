@@ -50,9 +50,11 @@ class StoreMedicineRecordRequest extends FormRequest
                     $validator->errors()->add('poultry_batch_id', 'Medicine can only be recorded for active batches.');
                 }
 
-                if ($user->isFlockman()
-                    && ! $batch->flockmen()->whereKey($user->id)->exists()) {
-                    $validator->errors()->add('poultry_batch_id', 'You are not assigned to this batch.');
+                if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
+                    $validator->errors()->add(
+                        'poultry_batch_id',
+                        'You are not assigned to the poultry house for this batch.',
+                    );
                 }
 
                 if ($item->category !== InventoryCategory::Medicine) {

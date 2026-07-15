@@ -50,11 +50,10 @@ class StoreFarmObservationRequest extends FormRequest
                     );
                 }
 
-                if ($user->isFlockman()
-                    && ! $batch->flockmen()->whereKey($user->id)->exists()) {
+                if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
                     $validator->errors()->add(
                         'poultry_batch_id',
-                        'You are not assigned to this batch.',
+                        'You are not assigned to the poultry house for this batch.',
                     );
                 }
             },

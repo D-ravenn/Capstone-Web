@@ -70,6 +70,7 @@
     gap: 0.75rem;
     flex-wrap: wrap;
     padding-top: 0.5rem;
+    justify-content: flex-end;
 }
 
 .form-grid-3 {

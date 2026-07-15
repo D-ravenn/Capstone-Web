@@ -63,6 +63,12 @@ class BreadcrumbTrail
                 ['label' => 'Record feed'],
             ],
 
+            'web.medicine-records.index' => [['label' => 'Medicine Records']],
+            'web.medicine-records.create', 'web.medicine-records.store' => [
+                ['label' => 'Medicine Records', 'url' => route('web.medicine-records.index')],
+                ['label' => 'Record medicine'],
+            ],
+
             'web.mortality.index' => [['label' => 'Mortality']],
             'web.mortality.create' => [
                 ['label' => 'Mortality', 'url' => route('web.mortality.index')],

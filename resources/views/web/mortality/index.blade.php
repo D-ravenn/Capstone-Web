@@ -10,7 +10,10 @@
     >
         <x-slot:actions>
             <a href="{{ route('web.mortality.analysis-hub') }}" class="btn btn-outline">AI Analytics</a>
-            <a href="{{ route('web.mortality.create') }}" class="btn btn-primary">Record mortality</a>
+            <a href="{{ route('web.mortality.create') }}" class="btn btn-primary">
+                <x-icon.plus />
+                Record mortality
+            </a>
         </x-slot:actions>
     </x-page.header>
 
@@ -19,31 +22,39 @@
     </p>
 
     <div class="card">
-        <form method="GET" class="filters">
-            <div class="field">
-                <label for="mort-batch">Batch</label>
-                <select id="mort-batch" name="batch_id" class="form-control">
-                    <option value="">All batches</option>
-                    @foreach ($batches as $batch)
-                        <option value="{{ $batch->id }}" @selected((string)($filters['batch_id'] ?? '') === (string)$batch->id)>{{ $batch->batch_code }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="field">
-                <label for="mort-from">From</label>
-                <input type="date" id="mort-from" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="form-control">
-            </div>
-            <div class="field">
-                <label for="mort-to">To</label>
-                <input type="date" id="mort-to" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="form-control">
-            </div>
-            <button type="submit" class="btn btn-primary">Apply filters</button>
-        </form>
+        <div class="list-filter-row">
+            <form method="GET" class="filters filters--inline">
+                <input type="hidden" name="per_page" value="{{ request('per_page', $records->perPage()) }}">
+                <div class="field">
+                    <label for="mort-batch">Batch</label>
+                    <select id="mort-batch" name="batch_id" class="form-control">
+                        <option value="">All batches</option>
+                        @foreach ($batches as $batch)
+                            <option value="{{ $batch->id }}" @selected((string)($filters['batch_id'] ?? '') === (string)$batch->id)>{{ $batch->batch_code }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="mort-from">From</label>
+                    <input type="date" id="mort-from" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="form-control">
+                </div>
+                <div class="field">
+                    <label for="mort-to">To</label>
+                    <input type="date" id="mort-to" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-primary">Apply filters</button>
+            </form>
+
+            @if ($records->total() > 0)
+                @include('partials.per-page-select', ['paginator' => $records])
+            @endif
+        </div>
 
         <div class="table-wrap">
             <table class="data">
                 <thead>
                     <tr>
+                        <x-table.row-number-header />
                         <th>Date</th>
                         <th>Batch</th>
                         <th>Deaths</th>
@@ -56,6 +67,7 @@
                 <tbody>
                     @forelse ($records as $record)
                         <tr>
+                            <x-table.row-number :paginator="$records" :loop="$loop" />
                             <td>{{ $record->record_date?->format('M j, Y') }}</td>
                             <td>{{ $record->batch?->batch_code }}</td>
                             <td>{{ $record->death_count }}</td>
@@ -76,22 +88,21 @@
                         </tr>
                     @empty
                         <x-table.empty
-                            :colspan="7"
+                            :colspan="8"
                             title="No mortality records available"
                             message="Record daily mortality incidents to track trends and support management review."
                         >
                             <x-slot:action>
-                                <a href="{{ route('web.mortality.create') }}" class="btn btn-primary btn-sm">Record mortality</a>
+                                <a href="{{ route('web.mortality.create') }}" class="btn btn-primary btn-sm">
+                                    <x-icon.plus />
+                                    Record mortality
+                                </a>
                             </x-slot:action>
                         </x-table.empty>
                     @endforelse
                 </tbody>
             </table>
         </div>
-
-        @if ($records->hasPages())
-            <div class="pagination-wrap">{{ $records->links() }}</div>
-        @endif
     </div>
 </div>
 @endsection

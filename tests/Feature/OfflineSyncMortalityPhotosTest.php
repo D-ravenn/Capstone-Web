@@ -19,6 +19,7 @@ class OfflineSyncMortalityPhotosTest extends TestCase
 
         $flockman = User::factory()->flockman()->create();
         $batch = PoultryBatch::factory()->create();
+        $batch->poultryHouse->flockmen()->sync([$flockman->id]);
         $batch->flockmen()->sync([$flockman->id]);
 
         $fake = UploadedFile::fake()->image('field_evidence.jpg');

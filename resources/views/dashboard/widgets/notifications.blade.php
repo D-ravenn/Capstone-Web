@@ -36,5 +36,5 @@
 @endforeach
 
 <p style="margin-top:1rem;">
-    <a href="{{ route('web.notifications.index') }}" class="btn btn-outline btn-sm">View all notifications</a>
+    <a href="{{ route('web.notifications.index') }}" class="overview-link">View all notifications</a>
 </p>

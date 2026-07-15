@@ -67,15 +67,17 @@ class OfflineSyncService
             'cause' => ['required', 'string', 'max:255'],
             'record_date' => ['required', 'date'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'photos' => ['nullable', 'array', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
+            'photos' => ['required', 'array', 'min:1', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
             'photos.*.filename' => ['required_with:photos', 'string', 'max:255'],
             'photos.*.mime_type' => ['required_with:photos', 'string', 'in:image/jpeg,image/jpg,image/png,image/webp'],
             'photos.*.data' => ['required_with:photos', 'string'],
         ])->validate();
 
-        if ($user->isFlockman() && ! $user->assignedBatches()->whereKey($validated['poultry_batch_id'])->exists()) {
+        $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
+
+        if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
             throw ValidationException::withMessages([
-                'poultry_batch_id' => ['You are not assigned to this poultry batch.'],
+                'poultry_batch_id' => ['You are not assigned to the poultry house for this batch.'],
             ]);
         }
 
@@ -118,9 +120,9 @@ class OfflineSyncService
             ->with('batch')
             ->findOrFail($validated['mortality_record_id']);
 
-        if ($user->isFlockman() && ! $user->assignedBatches()->whereKey($record->poultry_batch_id)->exists()) {
+        if ($user->isFlockman() && (! $record->batch || ! $user->canAccessBatch($record->batch))) {
             throw ValidationException::withMessages([
-                'mortality_record_id' => ['You are not assigned to this poultry batch.'],
+                'mortality_record_id' => ['You are not assigned to the poultry house for this batch.'],
             ]);
         }
 

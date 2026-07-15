@@ -39,36 +39,52 @@ class PoultryHouseController extends Controller
     }
 
     public function store(StorePoultryHouseRequest $request): JsonResponse
-{
-    $house = $this->poultryHouseService->create(
-        $request->validated()
-    );
+    {
+        $validated = $request->validated();
+        $flockmanIds = $validated['flockman_ids'] ?? [];
+        unset($validated['flockman_ids'], $validated['image']);
 
-    return response()->json([
-        'message' => 'Poultry house created successfully.',
-        'house' => new PoultryHouseResource($house),
-    ], 201);
-}
+        $house = $this->poultryHouseService->create(
+            $validated,
+            $request->file('image'),
+            $flockmanIds,
+        );
+
+        return response()->json([
+            'message' => 'Poultry house created successfully.',
+            'house' => new PoultryHouseResource($house->load('flockmen')),
+        ], 201);
+    }
 
     public function show(PoultryHouse $poultryHouse): JsonResponse
     {
-        return response()->json(['house' => new PoultryHouseResource($poultryHouse)]);
+        return response()->json([
+            'house' => new PoultryHouseResource($poultryHouse->load('flockmen')),
+        ]);
     }
 
     public function update(
-    UpdatePoultryHouseRequest $request,
-    PoultryHouse $poultryHouse
-): JsonResponse {
-    $house = $this->poultryHouseService->update(
-        $poultryHouse,
-        $request->validated()
-    );
+        UpdatePoultryHouseRequest $request,
+        PoultryHouse $poultryHouse,
+    ): JsonResponse {
+        $validated = $request->validated();
+        $flockmanIds = array_key_exists('flockman_ids', $validated)
+            ? ($validated['flockman_ids'] ?? [])
+            : null;
+        unset($validated['flockman_ids'], $validated['image']);
 
-    return response()->json([
-        'message' => 'Poultry house updated successfully.',
-        'house' => new PoultryHouseResource($house),
-    ]);
-}
+        $house = $this->poultryHouseService->update(
+            $poultryHouse,
+            $validated,
+            $request->file('image'),
+            $flockmanIds,
+        );
+
+        return response()->json([
+            'message' => 'Poultry house updated successfully.',
+            'house' => new PoultryHouseResource($house->loadMissing('flockmen')),
+        ]);
+    }
 
     /**
      * Archive a house instead of deleting it so historical batch and

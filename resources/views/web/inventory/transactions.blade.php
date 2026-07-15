@@ -18,6 +18,7 @@
             <table class="data">
                 <thead>
                     <tr>
+                        <x-table.row-number-header />
                         <th>Date</th>
                         <th>Type</th>
                         <th>Quantity</th>
@@ -29,6 +30,7 @@
                 <tbody>
                     @forelse ($transactions as $tx)
                         <tr>
+                            <x-table.row-number :paginator="$transactions" :loop="$loop" />
                             <td>{{ $tx->created_at?->format('M j, Y g:i A') }}</td>
                             <td>
                                 <span class="badge {{ $tx->type->value === 'stock_in' ? 'badge-success' : 'badge-warning' }}">
@@ -42,7 +44,7 @@
                         </tr>
                     @empty
                         <x-table.empty
-                            :colspan="6"
+                            :colspan="7"
                             title="No transactions yet"
                             message="Stock movements will appear here when stock-in or stock-out records are added."
                         />

@@ -51,7 +51,7 @@ class DashboardService
 
         $batchQuery = PoultryBatch::query()->active()->with('house');
         if ($user->isFlockman()) {
-            $batchIds = $user->assignedBatches()->pluck('poultry_batches.id');
+            $batchIds = collect($user->accessibleBatchIds());
             $batchQuery->whereIn('id', $batchIds);
         } else {
             $batchIds = null;

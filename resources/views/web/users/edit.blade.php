@@ -43,6 +43,34 @@
                 </select>
             </div>
         </div>
+        <div id="house-assignment-field" @if(old('role', $user->role->value) !== 'flockman') hidden @endif>
+            <span class="field-label" id="house-assignment-label">Assigned poultry house</span>
+            @php
+                $selectedHouseId = old(
+                    'poultry_house_id',
+                    $user->assignedHouses->first()?->id
+                );
+            @endphp
+            <div class="house-radio-list" role="radiogroup" aria-labelledby="house-assignment-label">
+                @forelse ($houses as $house)
+                    <label class="form-check house-radio-option" for="house-{{ $house->id }}">
+                        <input type="radio"
+                               name="poultry_house_id"
+                               id="house-{{ $house->id }}"
+                               value="{{ $house->id }}"
+                               @checked((string) $selectedHouseId === (string) $house->id)
+                               @disabled(old('role', $user->role->value) !== 'flockman')>
+                        <span>{{ $house->name }}</span>
+                    </label>
+                @empty
+                    <p class="help-text">No active poultry houses yet. Create a house first, then assign this flockman.</p>
+                @endforelse
+            </div>
+            <p class="help-text">Required for flockmen. Choose the house this worker can record data for.</p>
+            @error('poultry_house_id')
+                <p class="field-error">{{ $message }}</p>
+            @enderror
+        </div>
         <div class="form-row">
             <div>
                 <label for="password">New password (optional)</label>
@@ -59,4 +87,25 @@
     </form>
     </div>
 </div>
+
+<script>
+(() => {
+    const role = document.getElementById('role');
+    const field = document.getElementById('house-assignment-field');
+    const radios = () => Array.from(document.querySelectorAll('input[name="poultry_house_id"]'));
+
+    function syncHouseField() {
+        const isFlockman = role?.value === 'flockman';
+        if (field) field.hidden = !isFlockman;
+        radios().forEach((radio) => {
+            radio.disabled = !isFlockman;
+            radio.required = isFlockman;
+            if (!isFlockman) radio.checked = false;
+        });
+    }
+
+    role?.addEventListener('change', syncHouseField);
+    syncHouseField();
+})();
+</script>
 @endsection

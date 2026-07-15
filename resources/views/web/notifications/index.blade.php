@@ -20,31 +20,39 @@
 </div>
 
 <div class="card">
-    <form method="GET" class="filters">
-        <div class="field">
-            <label for="status">Status</label>
-            <select id="status" name="status">
-                <option value="active" @selected(($status ?? 'active') === 'active')>Active</option>
-                <option value="unread" @selected(($status ?? '') === 'unread')>Unread</option>
-                <option value="archived" @selected(($status ?? '') === 'archived')>Archived</option>
-            </select>
-        </div>
-        <div class="field">
-            <label for="priority">Priority</label>
-            <select id="priority" name="priority">
-                <option value="">All priorities</option>
-                <option value="critical" @selected(($priority ?? '') === 'critical')>Critical</option>
-                <option value="warning" @selected(($priority ?? '') === 'warning')>Warning</option>
-                <option value="informational" @selected(($priority ?? '') === 'informational')>Informational</option>
-            </select>
-        </div>
-        <button type="submit" class="btn btn-primary">Apply filters</button>
-    </form>
+    <div class="list-filter-row">
+        <form method="GET" class="filters filters--inline">
+            <input type="hidden" name="per_page" value="{{ request('per_page', $notifications->perPage()) }}">
+            <div class="field">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="active" @selected(($status ?? 'active') === 'active')>Active</option>
+                    <option value="unread" @selected(($status ?? '') === 'unread')>Unread</option>
+                    <option value="archived" @selected(($status ?? '') === 'archived')>Archived</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority">
+                    <option value="">All priorities</option>
+                    <option value="critical" @selected(($priority ?? '') === 'critical')>Critical</option>
+                    <option value="warning" @selected(($priority ?? '') === 'warning')>Warning</option>
+                    <option value="informational" @selected(($priority ?? '') === 'informational')>Informational</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+        </form>
+
+        @if ($notifications->total() > 0)
+            @include('partials.per-page-select', ['paginator' => $notifications])
+        @endif
+    </div>
 
     <div class="table-wrap">
         <table class="data">
             <thead>
                 <tr>
+                    <x-table.row-number-header />
                     <th></th>
                     <th>When</th>
                     <th>Priority</th>
@@ -58,6 +66,7 @@
             <tbody>
                 @forelse ($notifications as $notification)
                     <tr class="{{ $notification->isRead() ? '' : 'notif-row-unread' }}">
+                        <x-table.row-number :paginator="$notifications" :loop="$loop" />
                         <td>
                             @php $icon = $notification->icon ?? $notification->type->icon(); @endphp
                             <span class="badge badge-info" title="{{ $icon }}">{{ strtoupper(substr($icon, 0, 3)) }}</span>
@@ -102,7 +111,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8">
+                        <td colspan="9">
                             <x-empty-state title="No notifications" message="You're all caught up for now." />
                         </td>
                     </tr>
@@ -110,6 +119,5 @@
             </tbody>
         </table>
     </div>
-    {{ $notifications->links() }}
 </div>
 @endsection

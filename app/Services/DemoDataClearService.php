@@ -14,15 +14,23 @@ class DemoDataClearService
     private const DEMO_FLAGS = [
         'demo_dataset_v2_seeded',
         'demo_dataset_v3_seeded',
+        'demo_dataset_v4_seeded',
         'demo_weight_v1_seeded',
     ];
 
-    /** @var list<string> */
+    /**
+     * Operational data tables wiped for a fresh farm start.
+     * users, farm_settings (except demo flags), and migrations are preserved.
+     *
+     * @var list<string>
+     */
     private const TABLES = [
         'mortality_analyses',
         'mortality_images',
+        'mortality_record_images',
         'mortality_records',
         'weight_records',
+        'weight_pricing_brackets',
         'feed_records',
         'medicine_records',
         'farm_observations',
@@ -30,13 +38,25 @@ class DemoDataClearService
         'visitor_scan_logs',
         'visitors',
         'app_notifications',
+        'notifications',
         'offline_sync_logs',
         'inventory_transactions',
+        'inventory_items',
         'approval_requests',
         'audit_logs',
         'batch_assignments',
+        'house_assignments',
         'poultry_batches',
         'poultry_houses',
+        'personal_access_tokens',
+        'sessions',
+        'password_reset_tokens',
+        'users',
+        'cache',
+        'cache_locks',
+        'jobs',
+        'job_batches',
+        'failed_jobs',
     ];
 
     public function clear(): void
@@ -64,12 +84,10 @@ class DemoDataClearService
 
     private function clearPublicImages(): void
     {
-        if (Storage::disk('public')->exists('mortality')) {
-            Storage::disk('public')->deleteDirectory('mortality');
-        }
-
-        if (Storage::disk('public')->exists('poultry-houses')) {
-            Storage::disk('public')->deleteDirectory('poultry-houses');
+        foreach (['mortality', 'poultry-houses', 'visitor-signatures', 'profile-photos'] as $directory) {
+            if (Storage::disk('public')->exists($directory)) {
+                Storage::disk('public')->deleteDirectory($directory);
+            }
         }
     }
 

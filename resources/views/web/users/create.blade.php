@@ -6,7 +6,6 @@
 @section('content')
 <div class="page-header">
     <h1>Register user</h1>
-    <a href="{{ route('web.users.index') }}" class="btn btn-outline" data-ignore-unsaved>Cancel</a>
 </div>
 
 <div class="form-page">
@@ -31,6 +30,27 @@
                 </select>
             </div>
         </div>
+
+        <div class="form-group" id="house-assignment-field" hidden>
+            <span class="field-label" id="house-assignment-label">Assigned poultry house</span>
+            <div class="house-radio-list" role="radiogroup" aria-labelledby="house-assignment-label">
+                @forelse ($houses as $house)
+                    <label class="form-check house-radio-option" for="house-{{ $house->id }}">
+                        <input type="radio"
+                               name="poultry_house_id"
+                               id="house-{{ $house->id }}"
+                               value="{{ $house->id }}"
+                               @checked((string) old('poultry_house_id') === (string) $house->id)>
+                        <span>{{ $house->name }}</span>
+                    </label>
+                @empty
+                    <p class="help-text">No active poultry houses yet. Create a house first, then assign this flockman.</p>
+                @endforelse
+            </div>
+            <span class="help-text">Required for flockmen. Choose the house this worker can record data for.</span>
+            <span class="field-error">@error('poultry_house_id') {{ $message }} @enderror</span>
+        </div>
+
         <div class="form-row">
             <div class="form-group password-field-wrap">
                 <label for="password" class="field-label">Password</label>
@@ -46,9 +66,31 @@
             <p class="muted">Secretary-created accounts stay inactive until the farm manager approves them.</p>
         @endunless
         <div class="form-actions">
+            <a href="{{ route('web.users.index') }}" class="btn btn-outline">Cancel</a>
             <button type="submit" class="btn btn-primary">Create user</button>
         </div>
     </form>
 </div>
 </div>
+
+<script>
+(() => {
+    const role = document.getElementById('role');
+    const field = document.getElementById('house-assignment-field');
+    const radios = () => Array.from(document.querySelectorAll('input[name="poultry_house_id"]'));
+
+    function syncHouseField() {
+        const isFlockman = role?.value === 'flockman';
+        if (field) field.hidden = !isFlockman;
+        radios().forEach((radio) => {
+            radio.disabled = !isFlockman;
+            radio.required = isFlockman;
+            if (!isFlockman) radio.checked = false;
+        });
+    }
+
+    role?.addEventListener('change', syncHouseField);
+    syncHouseField();
+})();
+</script>
 @endsection

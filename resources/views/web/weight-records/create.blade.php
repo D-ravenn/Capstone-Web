@@ -8,10 +8,9 @@
         <h1>Record bird weight</h1>
         <p class="page-subtitle">{{ $batch->batch_code }} · {{ $batch->poultryHouse?->name }}</p>
     </div>
-    <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Back</a>
 </div>
 
-<form method="POST" action="{{ route('web.poultry-batches.weights.store', $batch) }}" class="form-page form-stack" data-loading>
+<form method="POST" action="{{ route('web.poultry-batches.weights.store', $batch) }}" class="form-page form-stack" data-loading data-guard-unsaved data-loading-label="Saving weight…">
     @csrf
     <x-form.section title="Weight record">
         <div class="form-row">
@@ -22,6 +21,7 @@
         <x-form.field label="Remarks" name="remarks" type="textarea" :value="old('remarks')" />
     </x-form.section>
     <div class="form-actions-bar">
+        <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Cancel</a>
         <button type="submit" class="btn btn-primary">Save weight record</button>
     </div>
 </form>

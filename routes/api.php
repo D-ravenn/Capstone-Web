@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ApprovalRequestController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\GlobalSearchController;
 use App\Http\Controllers\Api\FarmObservationController;
 use App\Http\Controllers\Api\FeedRecordController;
 use App\Http\Controllers\Api\InventoryItemController;
@@ -24,7 +25,11 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::patch('/me', [AuthController::class, 'updateProfile']);
     Route::get('/dashboard', [DashboardController::class, 'index']);
+
+    // In-system global search (role-scoped; never queries external sources).
+    Route::get('/search', GlobalSearchController::class);
 
     // Poultry houses: every role can view (flockmen need house context
     // for daily monitoring in later modules).

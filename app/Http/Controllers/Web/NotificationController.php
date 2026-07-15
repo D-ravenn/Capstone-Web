@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
 use App\Http\Controllers\Web\Concerns\ResolvesPageSize;
 use App\Models\AppNotification;
 use App\Services\NotificationService;
+use App\Services\SidebarBadgeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,6 +19,7 @@ class NotificationController extends Controller
 
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly SidebarBadgeService $sidebarBadgeService,
     ) {}
 
     public function index(Request $request): View|RedirectResponse
@@ -75,6 +77,8 @@ class NotificationController extends Controller
             ->whereNull('read_at')
             ->whereNull('archived_at')
             ->update(['read_at' => now()]);
+
+        $this->sidebarBadgeService->forget($request->user());
 
         return back()->with('success', 'All notifications marked as read.');
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AppNotificationResource;
 use App\Models\AppNotification;
 use App\Services\NotificationService;
+use App\Services\SidebarBadgeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -14,6 +15,7 @@ class NotificationController extends Controller
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly SidebarBadgeService $sidebarBadgeService,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
@@ -65,6 +67,8 @@ class NotificationController extends Controller
             ->whereNull('read_at')
             ->whereNull('archived_at')
             ->update(['read_at' => now()]);
+
+        $this->sidebarBadgeService->forget($request->user());
 
         return response()->json(['message' => 'All notifications marked as read.']);
     }

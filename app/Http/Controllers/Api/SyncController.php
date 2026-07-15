@@ -63,9 +63,7 @@ class SyncController extends Controller
 
 
         $batchIds = $user->isFlockman()
-
-            ? $user->assignedBatches()->pluck('poultry_batches.id')
-
+            ? collect($user->accessibleBatchIds())
             : PoultryBatch::query()->pluck('id');
 
 

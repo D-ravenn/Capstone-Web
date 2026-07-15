@@ -93,6 +93,7 @@ class NotificationTest extends TestCase
     {
         $flockman = User::factory()->flockman()->create();
         $batch = PoultryBatch::factory()->create();
+        $batch->poultryHouse->flockmen()->sync([$flockman->id]);
         $batch->flockmen()->sync([$flockman->id]);
 
         $this->actingAs($flockman, 'sanctum')

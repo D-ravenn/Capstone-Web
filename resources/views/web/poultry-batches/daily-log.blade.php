@@ -10,9 +10,18 @@
     >
         <x-slot:actions>
             <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Back to batch</a>
-            <a href="{{ route('web.feed-records.create', ['poultry_batch_id' => $batch->id]) }}" class="btn btn-outline btn-sm">Record feed</a>
-            <a href="{{ route('web.mortality.create', ['poultry_batch_id' => $batch->id]) }}" class="btn btn-outline btn-sm">Record mortality</a>
-            <a href="{{ route('web.medicine-records.create', ['poultry_batch_id' => $batch->id]) }}" class="btn btn-primary btn-sm">Record medicine</a>
+            <a href="{{ route('web.feed-records.create', ['poultry_batch_id' => $batch->id]) }}" class="btn btn-outline btn-sm">
+                <x-icon.plus />
+                Record feed
+            </a>
+            <a href="{{ route('web.mortality.create', ['poultry_batch_id' => $batch->id]) }}" class="btn btn-outline btn-sm">
+                <x-icon.plus />
+                Record mortality
+            </a>
+            <a href="{{ route('web.medicine-records.create', ['poultry_batch_id' => $batch->id]) }}" class="btn btn-primary btn-sm">
+                <x-icon.plus />
+                Record medicine
+            </a>
         </x-slot:actions>
     </x-page.header>
 

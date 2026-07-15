@@ -5,11 +5,10 @@
 @section('content')
 <div class="page-header">
     <h1>Environmental observation</h1>
-    <a href="{{ route('web.observations.index') }}" class="btn btn-outline">Back</a>
 </div>
 
 <div class="card" style="max-width:640px;">
-    <form method="POST" action="{{ route('web.observations.store') }}">
+    <form method="POST" action="{{ route('web.observations.store') }}" data-guard-unsaved data-loading data-loading-label="Saving observation…">
         @csrf
         <label for="poultry_batch_id">Batch</label>
         <select id="poultry_batch_id" name="poultry_batch_id" required>
@@ -50,6 +49,7 @@
         </div>
 
         <div class="form-actions">
+            <a href="{{ route('web.observations.index') }}" class="btn btn-outline">Cancel</a>
             <button type="submit" class="btn btn-primary">Save observation</button>
         </div>
     </form>

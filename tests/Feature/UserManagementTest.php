@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ApprovalRequest;
+use App\Models\PoultryHouse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -44,6 +45,7 @@ class UserManagementTest extends TestCase
     public function test_manager_created_user_is_active_immediately(): void
     {
         $manager = User::factory()->manager()->create();
+        $house = PoultryHouse::factory()->create();
 
         $response = $this->actingAs($manager, 'sanctum')->postJson('/api/users', [
             'name' => 'New Flockman',
@@ -51,15 +53,21 @@ class UserManagementTest extends TestCase
             'role' => 'flockman',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'poultry_house_id' => $house->id,
         ]);
 
         $response->assertCreated()->assertJsonPath('user.is_active', true);
         $this->assertDatabaseCount('approval_requests', 0);
+        $this->assertDatabaseHas('house_assignments', [
+            'user_id' => $response->json('user.id'),
+            'poultry_house_id' => $house->id,
+        ]);
     }
 
     public function test_secretary_created_user_is_inactive_with_pending_request(): void
     {
         $secretary = User::factory()->secretary()->create();
+        $house = PoultryHouse::factory()->create();
 
         $response = $this->actingAs($secretary, 'sanctum')->postJson('/api/users', [
             'name' => 'Pending Worker',
@@ -67,6 +75,7 @@ class UserManagementTest extends TestCase
             'role' => 'flockman',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'poultry_house_id' => $house->id,
         ]);
 
         $response->assertCreated()->assertJsonPath('user.is_active', false);

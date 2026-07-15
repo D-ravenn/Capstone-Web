@@ -24,6 +24,10 @@ class PoultryHouseResource extends JsonResource
             'status_label' => $this->status->label(),
             'is_archived' => $this->isArchived(),
             'archived_at' => $this->archived_at?->toIso8601String(),
+            'flockmen' => $this->whenLoaded('flockmen', fn () => $this->flockmen->map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+            ])->values()),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

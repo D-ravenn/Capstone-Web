@@ -11,7 +11,11 @@
         : 'No weight recorded yet';
     $harvestDateLabel = $batch->harvest_date?->format('M j, Y') ?? 'No harvest recorded yet';
     $expectedHarvestLabel = $batch->expected_harvest_date?->format('M j, Y') ?? 'Not scheduled';
-    $flockmenLabel = $batch->flockmen->pluck('name')->join(', ') ?: 'No flockmen assigned';
+    $flockmenLabel = ($batch->poultryHouse?->relationLoaded('flockmen')
+            ? $batch->poultryHouse->flockmen
+            : $batch->flockmen)
+        ->pluck('name')
+        ->join(', ') ?: 'No flockmen assigned to this house';
     $totalKgLabel = $batch->total_harvest_kg
         ? number_format($batch->total_harvest_kg, 1).' kg'
         : 'No harvest weight recorded';
@@ -24,7 +28,10 @@
             <a href="{{ route('web.poultry-batches.index') }}" class="btn btn-outline">Back</a>
             @if ($batch->isGrowing())
                 <a href="{{ route('web.poultry-batches.daily-log', $batch) }}" class="btn btn-outline">Daily logbook</a>
-                <a href="{{ route('web.poultry-batches.weights.create', $batch) }}" class="btn btn-outline">Record weight</a>
+                <a href="{{ route('web.poultry-batches.weights.create', $batch) }}" class="btn btn-outline">
+                    <x-icon.plus />
+                    Record weight
+                </a>
                 <a href="{{ route('web.poultry-batches.edit', $batch) }}" class="btn btn-primary">Edit</a>
                 @if (auth()->user()->isManager())
                     <a href="{{ route('web.poultry-batches.harvest-form', $batch) }}" class="btn btn-warning">Harvest</a>

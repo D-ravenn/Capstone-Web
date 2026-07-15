@@ -28,10 +28,7 @@ class FeedRecordController extends Controller
         $records = FeedRecord::query()
             ->with(['batch.house', 'item', 'recorder'])
             ->when($user->isFlockman(), function ($query) use ($user) {
-                $query->whereIn(
-                    'poultry_batch_id',
-                    $user->assignedBatches()->select('poultry_batches.id'),
-                );
+                $query->whereIn('poultry_batch_id', $user->accessibleBatchIds());
             })
             ->when($request->filled('batch_id'),
                 fn ($query) => $query->where('poultry_batch_id', $request->integer('batch_id')))

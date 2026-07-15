@@ -20,6 +20,7 @@ class MortalityAnalysisTest extends TestCase
         $manager = User::factory()->manager()->create();
         $batch = \App\Models\PoultryBatch::factory()->create();
         $flockman = User::factory()->flockman()->create();
+        $batch->poultryHouse->flockmen()->sync([$flockman->id]);
         $batch->flockmen()->sync([$flockman->id]);
 
         $create = $this->actingAs($flockman, 'sanctum')->post('/api/mortality-records', [

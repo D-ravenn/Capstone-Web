@@ -60,7 +60,7 @@ class PoultryBatchController extends Controller
             return $response;
         }
 
-        $batch = DB::transaction(function () use ($validated) {
+        $batch = DB::transaction(function () use ($validated, $house) {
             $batch = PoultryBatch::create([
                 'batch_code' => PoultryBatch::nextBatchCode(),
                 'poultry_house_id' => $validated['poultry_house_id'],
@@ -74,7 +74,8 @@ class PoultryBatchController extends Controller
                 'remarks' => $validated['remarks'] ?? null,
             ]);
 
-            $batch->flockmen()->sync($validated['flockman_ids'] ?? []);
+            // House staff is the source of truth for flockman access.
+            $batch->flockmen()->sync($house->flockmen()->pluck('users.id')->all());
 
             return $batch;
         });
@@ -116,6 +117,8 @@ class PoultryBatchController extends Controller
                 $poultryBatch->current_population = $validated['bird_count'];
             }
 
+            $houseChanged = (int) $validated['poultry_house_id'] !== $poultryBatch->poultry_house_id;
+
             $poultryBatch->fill([
                 'poultry_house_id' => (int) $validated['poultry_house_id'],
                 'breed' => $validated['breed'],
@@ -126,8 +129,10 @@ class PoultryBatchController extends Controller
                 'remarks' => $validated['remarks'] ?? null,
             ])->save();
 
-            if (array_key_exists('flockman_ids', $validated)) {
-                $poultryBatch->flockmen()->sync($validated['flockman_ids'] ?? []);
+            if ($houseChanged) {
+                $poultryBatch->flockmen()->sync(
+                    $poultryBatch->poultryHouse->flockmen()->pluck('users.id')->all(),
+                );
             }
         });
 
@@ -182,13 +187,17 @@ class PoultryBatchController extends Controller
     }
 
     /**
-     * Batches assigned to the authenticated flockman.
+     * Batches in poultry houses assigned to the authenticated flockman.
      */
     public function myBatches(Request $request): AnonymousResourceCollection
     {
-        $batches = $request->user()
-            ->assignedBatches()
+        $user = $request->user();
+
+        $batches = PoultryBatch::query()
             ->with(['poultryHouse', 'flockmen'])
+            ->when($user->isFlockman(), function ($query) use ($user) {
+                $query->whereIn('poultry_house_id', $user->assignedHouses()->select('poultry_houses.id'));
+            })
             ->when($request->filled('status'),
                 fn ($query) => $query->where('status', $request->string('status')),
                 fn ($query) => $query->growing())

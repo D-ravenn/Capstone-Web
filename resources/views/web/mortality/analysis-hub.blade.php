@@ -18,10 +18,17 @@
     </p>
 
     <div class="card">
+        <div class="list-filter-row list-filter-row--end">
+            @if ($records->total() > 0)
+                @include('partials.per-page-select', ['paginator' => $records])
+            @endif
+        </div>
+
         <div class="table-wrap">
             <table class="data">
                 <thead>
                     <tr>
+                        <x-table.row-number-header />
                         <th>Date</th>
                         <th>Batch</th>
                         <th>Deaths</th>
@@ -34,6 +41,7 @@
                 <tbody>
                     @forelse ($records as $record)
                         <tr>
+                            <x-table.row-number :paginator="$records" :loop="$loop" />
                             <td>{{ $record->record_date?->format('M j, Y') }}</td>
                             <td>{{ $record->batch?->batch_code }}</td>
                             <td>{{ $record->death_count }}</td>
@@ -54,22 +62,21 @@
                         </tr>
                     @empty
                         <x-table.empty
-                            :colspan="7"
+                            :colspan="8"
                             title="No mortality records available"
                             message="Record mortality incidents to enable advisory trend analysis."
                         >
                             <x-slot:action>
-                                <a href="{{ route('web.mortality.create') }}" class="btn btn-primary btn-sm">Record mortality</a>
+                                <a href="{{ route('web.mortality.create') }}" class="btn btn-primary btn-sm">
+                                    <x-icon.plus />
+                                    Record mortality
+                                </a>
                             </x-slot:action>
                         </x-table.empty>
                     @endforelse
                 </tbody>
             </table>
         </div>
-
-        @if ($records->hasPages())
-            <div class="pagination-wrap">{{ $records->links() }}</div>
-        @endif
     </div>
 </div>
 @endsection

@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Models\AppNotification;
 use App\Models\InventoryItem;
 use App\Models\MortalityRecord;
+use App\Services\SidebarBadgeService;
 use App\Support\BreadcrumbTrail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -49,6 +51,12 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.admin', function ($view) {
             $view->with('breadcrumbs', BreadcrumbTrail::build());
+
+            $user = Auth::user();
+            $view->with(
+                'navBadges',
+                $user ? app(SidebarBadgeService::class)->unreadCountsFor($user) : []
+            );
         });
     }
 }

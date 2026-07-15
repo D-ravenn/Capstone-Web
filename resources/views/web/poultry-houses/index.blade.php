@@ -7,14 +7,12 @@
     $activeView = $filters['view'] ?? '';
     $isArchived = ($filters['archived'] ?? '') === 'only';
     $statusValue = $isArchived ? 'archived' : ($activeView !== '' ? $activeView : 'all');
-    $occupiedCount = $houses->getCollection()->filter(fn ($h) => $h->displayStatus() === 'occupied')->count();
-    $emptyCount = $houses->getCollection()->filter(fn ($h) => $h->displayStatus() === 'empty')->count();
     $statusOptions = [
-        'all' => route('web.poultry-houses.index', array_filter(['search' => $filters['search'] ?? null])),
-        'occupied' => route('web.poultry-houses.index', array_filter(['view' => 'occupied', 'search' => $filters['search'] ?? null])),
-        'empty' => route('web.poultry-houses.index', array_filter(['view' => 'empty', 'search' => $filters['search'] ?? null])),
-        'maintenance' => route('web.poultry-houses.index', array_filter(['view' => 'maintenance', 'search' => $filters['search'] ?? null])),
-        'archived' => route('web.poultry-houses.index', array_filter(['archived' => 'only', 'search' => $filters['search'] ?? null])),
+        'all' => route('web.poultry-houses.index'),
+        'occupied' => route('web.poultry-houses.index', ['view' => 'occupied']),
+        'empty' => route('web.poultry-houses.index', ['view' => 'empty']),
+        'maintenance' => route('web.poultry-houses.index', ['view' => 'maintenance']),
+        'archived' => route('web.poultry-houses.index', ['archived' => 'only']),
     ];
 @endphp
 
@@ -22,32 +20,58 @@
     <div class="page-header page-header--toolbar">
         <div>
             <h1>Poultry house management</h1>
-            <p class="page-subtitle">
-                {{ $houses->total() }} house{{ $houses->total() === 1 ? '' : 's' }}
-                @if ($activeView === '' && ! $isArchived)
-                    · {{ $occupiedCount }} occupied · {{ $emptyCount }} empty
-                @endif
-            </p>
         </div>
         <div class="page-toolbar">
             <a href="{{ route('web.poultry-houses.create') }}" class="btn btn-primary">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <x-icon.plus />
                 Add house
             </a>
         </div>
     </div>
 
-    <form method="GET" class="houses-toolbar__form houses-filterbar" role="search">
-        <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search houses…" class="toolbar-search" aria-label="Search houses">
-        <select class="toolbar-select" aria-label="Filter by status" onchange="if (this.value) window.location.href = this.value">
-            <option value="{{ $statusOptions['all'] }}" @selected($statusValue === 'all')>All statuses</option>
-            <option value="{{ $statusOptions['occupied'] }}" @selected($statusValue === 'occupied')>Occupied</option>
-            <option value="{{ $statusOptions['empty'] }}" @selected($statusValue === 'empty')>Empty</option>
-            <option value="{{ $statusOptions['maintenance'] }}" @selected($statusValue === 'maintenance')>Maintenance</option>
-            <option value="{{ $statusOptions['archived'] }}" @selected($statusValue === 'archived')>Archived</option>
-        </select>
-        <button type="submit" class="btn btn-outline btn-sm">Search</button>
-    </form>
+    <div class="houses-filter-row">
+        <div class="houses-status-filter">
+            <select id="house-status-filter" class="toolbar-select" aria-label="Filter by status"
+                    onchange="if (this.value) window.location.href = this.value">
+                <option value="{{ $statusOptions['all'] }}" @selected($statusValue === 'all')>All statuses</option>
+                <option value="{{ $statusOptions['occupied'] }}" @selected($statusValue === 'occupied')>Occupied</option>
+                <option value="{{ $statusOptions['empty'] }}" @selected($statusValue === 'empty')>Empty</option>
+                <option value="{{ $statusOptions['maintenance'] }}" @selected($statusValue === 'maintenance')>Maintenance</option>
+                <option value="{{ $statusOptions['archived'] }}" @selected($statusValue === 'archived')>Archived</option>
+            </select>
+            @if ($houseSummary)
+                <div class="houses-summary" role="status" aria-label="House counts">
+                    <span class="houses-summary__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-10.5z"/>
+                        </svg>
+                    </span>
+                    <span class="houses-summary__stat">
+                        <strong>{{ $houseSummary['total'] }}</strong>
+                        house{{ $houseSummary['total'] === 1 ? '' : 's' }}
+                    </span>
+                    <span class="houses-summary__divider" aria-hidden="true"></span>
+                    <span class="houses-summary__stat houses-summary__stat--occupied">
+                        <strong>{{ $houseSummary['occupied'] }}</strong>
+                        occupied
+                    </span>
+                    <span class="houses-summary__divider" aria-hidden="true"></span>
+                    <span class="houses-summary__stat houses-summary__stat--empty">
+                        <strong>{{ $houseSummary['empty'] }}</strong>
+                        empty
+                    </span>
+                    <span class="houses-summary__divider" aria-hidden="true"></span>
+                    <span class="houses-summary__stat houses-summary__stat--maintenance">
+                        <strong>{{ $houseSummary['maintenance'] }}</strong>
+                        maintenance
+                    </span>
+                </div>
+            @endif
+        </div>
+        @if ($houses->total() > 0)
+            @include('partials.per-page-select', ['paginator' => $houses])
+        @endif
+    </div>
 
     @if ($houses->count() > 0)
         <div class="entity-card-grid">
@@ -73,6 +97,13 @@
                             <span class="badge {{ $badgeClass }}">{{ $house->displayStatusLabel() }}</span>
                         </div>
                         <p class="entity-card__meta">Capacity {{ number_format($house->capacity) }} birds</p>
+                        <p class="entity-card__meta">
+                            @if ($house->flockmen->isEmpty())
+                                <span class="text-empty">No flockmen assigned</span>
+                            @else
+                                Flockmen: {{ $house->flockmen->pluck('name')->join(', ') }}
+                            @endif
+                        </p>
 
                         <dl class="entity-card__stats">
                             <div class="entity-card__stat">
@@ -126,12 +157,8 @@
                 </article>
             @endforeach
         </div>
-
-        <div style="margin-top:1.5rem;">
-            {{ $houses->links() }}
-        </div>
     @else
-        <x-empty-state title="No poultry houses found" message="Add a house or adjust your search and status filters." />
+        <x-empty-state title="No poultry houses found" message="Add a house or adjust the status filter." />
     @endif
 </div>
 @endsection

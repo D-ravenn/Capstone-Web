@@ -14,8 +14,15 @@
 
     function setCollapsed(collapsed) {
         if (!sidebar) return;
-        sidebar.classList.toggle('is-collapsed', collapsed && !isMobile());
+        const next = collapsed && !isMobile();
+        sidebar.classList.toggle('is-collapsed', next);
         localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+        if (collapseBtn) {
+            const label = next ? 'Expand sidebar' : 'Collapse sidebar';
+            collapseBtn.setAttribute('aria-label', label);
+            collapseBtn.setAttribute('title', label);
+            collapseBtn.setAttribute('aria-expanded', next ? 'false' : 'true');
+        }
     }
 
     function openMobile() {
@@ -33,7 +40,9 @@
     }
 
     if (sidebar && localStorage.getItem(STORAGE_KEY) === '1' && !isMobile()) {
-        sidebar.classList.add('is-collapsed');
+        setCollapsed(true);
+    } else if (collapseBtn) {
+        collapseBtn.setAttribute('aria-expanded', 'true');
     }
 
     collapseBtn?.addEventListener('click', function () {

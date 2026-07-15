@@ -9,7 +9,10 @@
         subtitle="Manage farm manager, secretary, and flockman accounts and approvals."
     >
         <x-slot:actions>
-            <a href="{{ route('web.users.create') }}" class="btn btn-primary">Register user</a>
+            <a href="{{ route('web.users.create') }}" class="btn btn-primary">
+                <x-icon.plus />
+                Register user
+            </a>
         </x-slot:actions>
     </x-page.header>
 
@@ -92,6 +95,7 @@
     <table class="data">
         <thead>
             <tr>
+                <x-table.row-number-header />
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
@@ -103,6 +107,7 @@
         <tbody>
             @forelse ($users as $user)
                 <tr>
+                    <x-table.row-number :paginator="$users" :loop="$loop" />
                     <td>{{ $user->name }}</td>
                     <td>{{ $user->email }}</td>
                     <td><span class="badge badge-info">{{ $user->role->label() }}</span></td>
@@ -148,12 +153,15 @@
                         </tr>
                     @empty
                         <x-table.empty
-                            :colspan="6"
+                            :colspan="7"
                             title="No users found"
                             message="Register farm personnel to grant access to the management system."
                         >
                             <x-slot:action>
-                                <a href="{{ route('web.users.create') }}" class="btn btn-primary btn-sm">Register user</a>
+                                <a href="{{ route('web.users.create') }}" class="btn btn-primary btn-sm">
+                                    <x-icon.plus />
+                                    Register user
+                                </a>
                             </x-slot:action>
                         </x-table.empty>
             @endforelse

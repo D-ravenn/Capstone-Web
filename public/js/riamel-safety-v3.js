@@ -11,6 +11,24 @@
     let confirmCallback = null;
     let idleTimer = null;
     let warnTimer = null;
+    let confirmExtraHost = null;
+
+    function clearConfirmExtra() {
+        const extraEl = dialog?.querySelector('[data-confirm-extra]');
+        if (!extraEl) return;
+
+        while (extraEl.firstChild) {
+            const child = extraEl.firstChild;
+            if (confirmExtraHost) {
+                confirmExtraHost.appendChild(child);
+            } else {
+                extraEl.removeChild(child);
+            }
+        }
+
+        extraEl.hidden = true;
+        confirmExtraHost = null;
+    }
 
     function openConfirm(options) {
         return new Promise(function (resolve) {
@@ -23,13 +41,27 @@
             const messageEl = dialog.querySelector('[data-confirm-message]');
             const okBtn = dialog.querySelector('[data-confirm-ok]');
             const cancelBtn = dialog.querySelector('[data-confirm-cancel]');
+            const extraEl = dialog.querySelector('[data-confirm-extra]');
+
+            clearConfirmExtra();
 
             titleEl.textContent = options.title || 'Are you sure?';
             messageEl.textContent = options.message || '';
+            messageEl.hidden = !options.message;
             okBtn.textContent = options.okLabel || 'Confirm';
             cancelBtn.textContent = options.cancelLabel || 'Cancel';
 
             okBtn.className = 'btn ' + (options.danger ? 'btn-danger' : 'btn-primary');
+
+            if (extraEl && options.extra) {
+                confirmExtraHost = options.extraHost || null;
+                if (typeof options.extra === 'string') {
+                    extraEl.innerHTML = options.extra;
+                } else if (options.extra instanceof Node) {
+                    extraEl.appendChild(options.extra);
+                }
+                extraEl.hidden = false;
+            }
 
             confirmCallback = resolve;
             dialog.hidden = false;
@@ -41,9 +73,12 @@
 
     function closeConfirm(result) {
         if (!dialog) return;
+        clearConfirmExtra();
         dialog.classList.remove('is-open');
         dialog.hidden = true;
         document.body.classList.remove('modal-open');
+        const messageEl = dialog.querySelector('[data-confirm-message]');
+        if (messageEl) messageEl.hidden = false;
         if (confirmCallback) {
             confirmCallback(result);
             confirmCallback = null;
@@ -104,22 +139,40 @@
     const guardedForms = document.querySelectorAll('form[data-guard-unsaved]');
     const dirtyForms = new WeakSet();
 
-    guardedForms.forEach(function (form) {
-        const snapshot = () => new FormData(form);
-        let initial = snapshot();
+    function serializeForm(form) {
+        const params = new URLSearchParams();
+        Array.from(new FormData(form).entries()).forEach(function (entry) {
+            const key = entry[0];
+            const value = entry[1];
+            if (value instanceof File) {
+                params.append(key, value.name + ':' + value.size + ':' + value.lastModified);
+                return;
+            }
+            params.append(key, value);
+        });
+        return params.toString();
+    }
 
-        form.addEventListener('input', function () {
-            dirtyForms.add(form);
-        });
-        form.addEventListener('change', function () {
-            dirtyForms.add(form);
-        });
+    guardedForms.forEach(function (form) {
+        let initial = serializeForm(form);
+
+        function syncDirty() {
+            if (serializeForm(form) !== initial) {
+                dirtyForms.add(form);
+            } else {
+                dirtyForms.delete(form);
+            }
+        }
+
+        form.addEventListener('input', syncDirty);
+        form.addEventListener('change', syncDirty);
         form.addEventListener('submit', function () {
             dirtyForms.delete(form);
+            initial = serializeForm(form);
         });
 
         form._riamelResetGuard = function () {
-            initial = snapshot();
+            initial = serializeForm(form);
             dirtyForms.delete(form);
         };
     });
@@ -142,21 +195,36 @@
         const link = e.target.closest('a[href]');
         if (!link || link.target === '_blank' || link.hasAttribute('data-ignore-unsaved')) return;
         if (!hasDirtyForms()) return;
-        if (link.origin !== window.location.origin) return;
+
+        const href = link.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || href.toLowerCase().startsWith('javascript:')) return;
+
+        let destination;
+        try {
+            destination = new URL(link.href, window.location.href);
+        } catch (err) {
+            return;
+        }
+        if (destination.origin !== window.location.origin) return;
+        if (destination.pathname === window.location.pathname
+            && destination.search === window.location.search
+            && destination.hash !== '') {
+            return;
+        }
 
         e.preventDefault();
         openConfirm({
-            title: 'Unsaved changes',
-            message: 'You have unsaved changes. Leave without saving?',
+            title: 'Leave page?',
+            message: 'Are you sure you want to leave? Your entered data is not saved yet.',
             okLabel: 'Leave',
-            cancelLabel: 'Stay',
+            cancelLabel: 'Cancel',
             danger: true,
         }).then(function (ok) {
             if (ok) {
                 guardedForms.forEach(function (form) {
                     dirtyForms.delete(form);
                 });
-                window.location.href = link.href;
+                window.location.href = destination.href;
             }
         });
     });
@@ -263,7 +331,10 @@
     document.querySelectorAll('form[data-loading]').forEach(function (form) {
         if (form.hasAttribute('data-confirm-title')) return;
         form.addEventListener('submit', function () {
-            const btn = form.querySelector('[type="submit"]');
+            const btn = form.querySelector('[type="submit"]')
+                || (form.id
+                    ? document.querySelector('button[type="submit"][form="' + form.id + '"]')
+                    : null);
             if (btn && !btn.disabled) {
                 btn.classList.add('is-loading');
                 btn.disabled = true;
@@ -272,4 +343,9 @@
             }
         });
     });
+
+    window.RiamelConfirm = {
+        open: openConfirm,
+        close: closeConfirm,
+    };
 })();

@@ -1,0 +1,464 @@
+/**
+ * Riamel Web Typography Scale
+ * Aligned with the Flutter mobile typography system (all roles share one scale).
+ * Loaded last so component overrides win over earlier CSS layers.
+ *
+ * Logical scale (16px root):
+ *   KPI / display     28–32px
+ *   Screen title      24px
+ *   Page / app title  20px
+ *   Section heading   18px
+ *   Card title        16px
+ *   Body / input      16px
+ *   Secondary / label 14px
+ *   Caption / chip    12px
+ *   Micro metadata    11px minimum
+ */
+
+:root {
+    --type-display: 2rem;          /* 32 — major KPI only */
+    --type-kpi: 1.75rem;           /* 28 — dashboard KPI cards */
+    --type-screen-title: 1.85rem;  /* matches Dashboard Overview */
+    --type-page-title: 1.85rem;    /* all module page titles */
+    --type-section: 1.125rem;      /* 18 — section headings */
+    --type-card-title: 1rem;       /* 16 — card / list titles */
+    --type-body: 1rem;             /* 16 — primary body + inputs */
+    --type-body-sm: 0.875rem;      /* 14 — secondary + field labels */
+    --type-button: 1rem;           /* 16 — primary actions */
+    --type-button-sm: 0.875rem;    /* 14 — secondary / small actions */
+    --type-caption: 0.75rem;       /* 12 — timestamps, chips, badges */
+    --type-micro: 0.6875rem;       /* 11 — minimum metadata */
+
+    --type-weight-regular: 400;
+    --type-weight-medium: 500;
+    --type-weight-semibold: 600;
+    --type-weight-bold: 700;
+
+    --type-leading-display: 1.15;
+    --type-leading-title: 1.25;
+    --type-leading-section: 1.3;
+    --type-leading-card: 1.35;
+    --type-leading-body: 1.5;
+    --type-leading-body-sm: 1.45;
+    --type-leading-label: 1.2;
+    --type-leading-caption: 1.35;
+}
+
+/* —— Base —— */
+html {
+    font-size: 100%;
+}
+
+body {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* —— Page headers —— */
+.page-header h1,
+.page-header__title h1,
+.page-header--stacked > div:first-child h1,
+.overview-header h1 {
+    font-size: var(--type-page-title);
+    font-weight: var(--type-weight-bold);
+    line-height: var(--type-leading-title);
+    letter-spacing: -0.03em;
+}
+
+/* Keep dashboard and module titles visually identical */
+.dashboard-page .page-header h1 {
+    font-size: var(--type-page-title);
+    font-weight: var(--type-weight-bold);
+    line-height: var(--type-leading-title);
+}
+
+.page-subtitle,
+.page-header .page-subtitle {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+}
+
+.breadcrumbs {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+}
+
+.breadcrumbs-item span[aria-current="page"] {
+    font-weight: var(--type-weight-semibold);
+    color: var(--text, #111827);
+}
+
+/* —— Section / card titles —— */
+.card-header h2,
+.card-header h3,
+.section-title,
+.dash-widget__title,
+.form-section-title,
+.entity-card__title,
+.table-card .card-header h2 {
+    font-size: var(--type-section);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-section);
+    letter-spacing: -0.015em;
+}
+
+.entity-card h3,
+.house-card__title,
+.batch-card__title,
+.list-item-title,
+.notif-item strong,
+.approval-item__title,
+.global-search-result__title {
+    font-size: var(--type-card-title);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-card);
+}
+
+.dash-widget__desc,
+.entity-card__meta,
+.house-card__meta,
+.list-item-subtitle,
+.notif-item p,
+.global-search-result__subtitle {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+}
+
+/* —— KPI / stats —— */
+.kpi-value,
+.overview-kpi__value,
+.stat-card .value,
+.batch-metric-card__value,
+.batch-financial-card__value {
+    font-size: var(--type-kpi);
+    font-weight: var(--type-weight-bold);
+    line-height: var(--type-leading-display);
+    letter-spacing: -0.03em;
+}
+
+.kpi-card--featured .kpi-value,
+.overview-kpi--featured .overview-kpi__value {
+    font-size: var(--type-display);
+}
+
+.kpi-label,
+.overview-kpi__label,
+.stat-card .label,
+.batch-metric-card__label,
+.batch-financial-card__label,
+.batch-consumption-item__label {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-medium);
+    line-height: var(--type-leading-label);
+}
+
+.kpi-sub,
+.kpi-trend,
+.kpi-pill,
+.stat-card .hint {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-caption);
+}
+
+/* —— Forms —— */
+.field-label,
+.form-group > label,
+.filters .field label,
+.filters .field--filter-check .form-check label,
+.per-page-select label,
+.dashboard-filters .field label,
+.riamel-select__label {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-label);
+}
+
+.form-control,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="search"],
+input[type="tel"],
+select,
+textarea,
+.global-search-form__input,
+.riamel-select__trigger,
+.riamel-select__option {
+    font-size: var(--type-body) !important;
+    font-weight: var(--type-weight-regular);
+    line-height: 1.4;
+}
+
+.form-control::placeholder,
+input::placeholder,
+textarea::placeholder,
+.global-search-form__input::placeholder {
+    font-size: var(--type-body);
+    font-weight: var(--type-weight-regular);
+}
+
+.help-text,
+.field-hint {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-medium);
+    line-height: var(--type-leading-caption);
+}
+
+.field-error:not(:empty),
+.invalid-feedback,
+.error-text {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-medium);
+    line-height: var(--type-leading-caption);
+}
+
+/* —— Buttons —— */
+.btn,
+.btn-primary,
+.btn-outline,
+.page-toolbar .btn,
+.form-actions .btn,
+.form-actions-bar .btn {
+    font-size: var(--type-button);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-label);
+    min-height: 50px;
+}
+
+.btn-outline,
+.btn-secondary,
+.btn-ghost {
+    font-size: var(--type-button-sm);
+    min-height: 46px;
+}
+
+.btn-sm,
+.table-actions .btn,
+.filters .btn-sm {
+    font-size: var(--type-button-sm);
+    font-weight: var(--type-weight-semibold);
+    min-height: 44px;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+}
+
+/* —— Badges / chips / status —— */
+.badge,
+.user-role-badge,
+.status-chip,
+.app-status-chip,
+.task-list__badge,
+.houses-summary,
+.sync-chip,
+.list-filter-chip,
+.riamel-select__chip {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-label);
+}
+
+.dashboard-quick-actions__label {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-label);
+}
+
+/* —— Sidebar / topbar —— */
+.sidebar-brand strong {
+    font-size: var(--type-card-title);
+    font-weight: var(--type-weight-bold);
+    line-height: var(--type-leading-card);
+}
+
+.sidebar-brand small {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-caption);
+}
+
+.nav-group-label {
+    font-size: var(--type-micro);
+    font-weight: var(--type-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.nav-link {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-medium);
+    line-height: var(--type-leading-label);
+}
+
+.nav-link.active {
+    font-weight: var(--type-weight-semibold);
+}
+
+.user-meta strong {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-semibold);
+}
+
+.user-avatar {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-semibold);
+}
+
+/* —— Tables —— */
+table.data th {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-label);
+}
+
+table.data td {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+}
+
+/* —— Notifications / alerts / offline —— */
+.notif-item strong,
+.alert-card__title,
+.task-list__title {
+    font-size: var(--type-card-title);
+    font-weight: var(--type-weight-semibold);
+}
+
+.notif-item time,
+.notif-item .meta,
+.alert-card__time,
+.relative-time {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-regular);
+}
+
+.offline-banner,
+.sync-banner,
+.flash-message {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-body-sm);
+}
+
+/* —— AI advisory —— */
+.mortality-advisory__risk,
+.ai-panel__risk {
+    font-size: var(--type-card-title);
+    font-weight: var(--type-weight-semibold);
+}
+
+.mortality-advisory__body,
+.ai-panel__body {
+    font-size: var(--type-body);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body);
+}
+
+.mortality-advisory__disclaimer,
+.ai-panel__disclaimer,
+.ai-disclaimer {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-medium);
+    line-height: var(--type-leading-caption);
+    color: var(--text-secondary, #6b7280);
+}
+
+/* —— Search —— */
+.global-search-form__input {
+    font-size: var(--type-body) !important;
+}
+
+.global-search-suggestions__heading,
+.search-section-title {
+    font-size: var(--type-card-title);
+    font-weight: var(--type-weight-semibold);
+}
+
+.global-search-suggestions__item-title {
+    font-size: var(--type-card-title);
+    font-weight: var(--type-weight-semibold);
+}
+
+.global-search-suggestions__item-meta {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-regular);
+}
+
+/* —— Empty / error / confirm —— */
+.empty-state__title,
+.list-empty__title,
+.confirm-dialog__title {
+    font-size: var(--type-section);
+    font-weight: var(--type-weight-semibold);
+}
+
+.empty-state__desc,
+.list-empty__desc,
+.confirm-dialog__message {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+}
+
+/* —— Utility classes (optional explicit use in blades) —— */
+.text-display { font-size: var(--type-display); font-weight: var(--type-weight-bold); line-height: var(--type-leading-display); }
+.text-kpi { font-size: var(--type-kpi); font-weight: var(--type-weight-bold); line-height: var(--type-leading-display); }
+.text-screen-title { font-size: var(--type-screen-title); font-weight: var(--type-weight-bold); line-height: var(--type-leading-title); }
+.text-page-title { font-size: var(--type-page-title); font-weight: var(--type-weight-bold); line-height: var(--type-leading-title); }
+.text-section { font-size: var(--type-section); font-weight: var(--type-weight-semibold); line-height: var(--type-leading-section); }
+.text-card-title { font-size: var(--type-card-title); font-weight: var(--type-weight-semibold); line-height: var(--type-leading-card); }
+.text-body { font-size: var(--type-body); font-weight: var(--type-weight-regular); line-height: var(--type-leading-body); }
+.text-body-sm { font-size: var(--type-body-sm); font-weight: var(--type-weight-regular); line-height: var(--type-leading-body-sm); }
+.text-label { font-size: var(--type-body-sm); font-weight: var(--type-weight-semibold); line-height: var(--type-leading-label); }
+.text-caption { font-size: var(--type-caption); font-weight: var(--type-weight-regular); line-height: var(--type-leading-caption); }
+.text-micro { font-size: var(--type-micro); font-weight: var(--type-weight-medium); line-height: 1.25; }
+
+/* —— Prefer readable sizes; never ship essential UI under 11px —— */
+.nav-group-label,
+.kpi-pill,
+.task-list__badge,
+.user-avatar,
+.badge,
+.help-text,
+.field-error:not(:empty) {
+    font-size: max(var(--type-micro), 0.6875rem);
+}
+
+/* —— Auth / login (layouts.app) —— */
+.auth-split-left h1 {
+    font-size: var(--type-screen-title);
+    font-weight: var(--type-weight-bold);
+    line-height: var(--type-leading-title);
+}
+
+.auth-split-left .tagline,
+.auth-split-left .desc {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+}
+
+.auth-form-card h2 {
+    font-size: var(--type-page-title);
+    font-weight: var(--type-weight-bold);
+    line-height: var(--type-leading-title);
+}
+
+.auth-form-card .subtitle {
+    font-size: var(--type-body-sm);
+    font-weight: var(--type-weight-regular);
+}
+
+.auth-form-card .muted {
+    font-size: var(--type-caption);
+    font-weight: var(--type-weight-regular);
+}

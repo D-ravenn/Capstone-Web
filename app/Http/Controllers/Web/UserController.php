@@ -13,9 +13,11 @@ use App\Http\Controllers\Web\Concerns\ResolvesPageSize;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\ApprovalRequest;
+use App\Models\PoultryHouse;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\NotificationService;
+use App\Services\PoultryHouseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,7 @@ class UserController extends Controller
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly AuditLogService $auditLog,
+        private readonly PoultryHouseService $poultryHouseService,
     ) {}
 
     public function index(Request $request): View|RedirectResponse
@@ -75,6 +78,7 @@ class UserController extends Controller
 
         return view('web.users.create', [
             'roles' => UserRole::cases(),
+            'houses' => $this->activeHouses(),
         ]);
     }
 
@@ -87,8 +91,12 @@ class UserController extends Controller
         $actor = $request->user();
         $isManager = $actor->isManager();
         $validated = $request->validated();
+        $houseIds = isset($validated['poultry_house_id'])
+            ? [(int) $validated['poultry_house_id']]
+            : [];
+        unset($validated['poultry_house_id']);
 
-        DB::transaction(function () use ($validated, $actor, $isManager) {
+        DB::transaction(function () use ($validated, $actor, $isManager, $houseIds) {
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -97,6 +105,8 @@ class UserController extends Controller
                 'password' => $validated['password'],
                 'is_active' => $isManager,
             ]);
+
+            $this->poultryHouseService->syncAssignedHouses($user, $houseIds);
 
             if (! $isManager) {
                 ApprovalRequest::create([
@@ -141,9 +151,12 @@ class UserController extends Controller
                 ->with('error', 'Only the farm manager can update users.');
         }
 
+        $user->load('assignedHouses');
+
         return view('web.users.edit', [
             'user' => $user,
             'roles' => UserRole::cases(),
+            'houses' => $this->activeHouses(),
         ]);
     }
 
@@ -159,12 +172,19 @@ class UserController extends Controller
         }
 
         $validated = $request->validated();
+        $houseIds = isset($validated['poultry_house_id'])
+            ? [(int) $validated['poultry_house_id']]
+            : [];
+        unset($validated['poultry_house_id']);
 
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
 
-        $user->update($validated);
+        DB::transaction(function () use ($user, $validated, $houseIds) {
+            $user->update($validated);
+            $this->poultryHouseService->syncAssignedHouses($user->fresh(), $houseIds);
+        });
 
         return redirect()->route('web.users.index')->with('success', 'User updated successfully.');
     }
@@ -222,5 +242,16 @@ class UserController extends Controller
         $this->auditLog->log(AuditAction::ReactivateUser, $request->user(), $user, [], $request);
 
         return back()->with('success', 'User reactivated.');
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, PoultryHouse>
+     */
+    private function activeHouses()
+    {
+        return PoultryHouse::query()
+            ->notArchived()
+            ->orderBy('name')
+            ->get();
     }
 }

@@ -25,7 +25,7 @@ class FarmObservationController extends Controller
             ->when($user->isFlockman(), function ($query) use ($user) {
                 $query->whereIn(
                     'poultry_batch_id',
-                    $user->assignedBatches()->select('poultry_batches.id'),
+                    $user->accessibleBatchIds(),
                 );
             })
             ->when($request->filled('batch_id'),

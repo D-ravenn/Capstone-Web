@@ -47,14 +47,22 @@
                 <input id="expected_harvest_date" type="date" name="expected_harvest_date" value="{{ old('expected_harvest_date', $batch->expected_harvest_date?->format('Y-m-d')) }}">
             </div>
         </div>
-        <label>Assign flockmen</label>
-        @foreach ($flockmen as $flockman)
-            <div class="form-check">
-                <input type="checkbox" name="flockman_ids[]" value="{{ $flockman->id }}" id="fm{{ $flockman->id }}"
-                    @checked(collect(old('flockman_ids', $batch->flockmen->pluck('id')->all()))->contains($flockman->id))>
-                <label for="fm{{ $flockman->id }}">{{ $flockman->name }}</label>
-            </div>
-        @endforeach
+        <label>House flockmen</label>
+        @php
+            $houseFlockmen = $batch->poultryHouse?->flockmen ?? collect();
+        @endphp
+        @if ($houseFlockmen->isEmpty())
+            <p class="muted">No flockmen assigned to this house.
+                <a href="{{ route('web.users.index') }}">Assign flockmen on the Users page</a>
+            </p>
+        @else
+            <p class="help-text" style="margin-top:0;">Access is set when creating or editing a flockman account. <a href="{{ route('web.users.index') }}">Manage users</a></p>
+            <ul style="margin:0.5rem 0 1rem;padding-left:1.25rem;">
+                @foreach ($houseFlockmen as $flockman)
+                    <li>{{ $flockman->name }}</li>
+                @endforeach
+            </ul>
+        @endif
         <label for="remarks">Remarks</label>
         <textarea id="remarks" name="remarks">{{ old('remarks', $batch->remarks) }}</textarea>
         <div class="form-actions">

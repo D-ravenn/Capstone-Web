@@ -12,9 +12,12 @@ use App\Models\Visitor;
 use App\Models\VisitorScanLog;
 use App\Services\AuditLogService;
 use App\Services\NotificationService;
+use App\Services\VisitorSignatureService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VisitorController extends Controller
 {
@@ -24,6 +27,7 @@ class VisitorController extends Controller
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly AuditLogService $auditLog,
+        private readonly VisitorSignatureService $signatures,
     ) {}
 
     public function index(Request $request): View|RedirectResponse
@@ -75,10 +79,14 @@ class VisitorController extends Controller
         }
 
         $validated = $request->validated();
+        $signaturePath = $this->signatures->storeFromDataUrl($validated['signature']);
+        unset($validated['signature']);
+
         $expiryHours = (int) config('riamel.qr_expiry_hours', 24);
 
         $visitor = Visitor::create([
             ...$validated,
+            'signature_path' => $signaturePath,
             'qr_code' => Visitor::nextQrCode(),
             'qr_expires_at' => now()->addHours($expiryHours),
             'qr_active' => true,
@@ -105,6 +113,27 @@ class VisitorController extends Controller
         return view('web.visitors.show', [
             'visitor' => $visitor,
         ]);
+    }
+
+    public function signature(Request $request, Visitor $visitor): StreamedResponse|RedirectResponse
+    {
+        if ($redirect = $this->blockFlockman($request)) {
+            return $redirect;
+        }
+
+        if (! is_string($visitor->signature_path) || $visitor->signature_path === '') {
+            abort(404);
+        }
+
+        if (! Storage::disk(VisitorSignatureService::DISK)->exists($visitor->signature_path)) {
+            abort(404);
+        }
+
+        return Storage::disk(VisitorSignatureService::DISK)->response(
+            $visitor->signature_path,
+            'visitor-signature.png',
+            ['Content-Disposition' => 'inline; filename="visitor-signature.png"']
+        );
     }
 
     public function checkOut(CheckOutVisitorRequest $request, Visitor $visitor): RedirectResponse
@@ -174,30 +203,51 @@ class VisitorController extends Controller
             return back()->withInput()->with('error', 'QR code not found.');
         }
 
+        $action = $validated['action'] ?? 'lookup';
+
+        // Lookup is record lookup: works for checked-in, checked-out, expired, or deactivated QR.
+        if ($action === 'lookup') {
+            $this->logScan($visitor, $action, $request);
+
+            if (! $visitor->isCheckedIn()) {
+                $note = 'Visitor found (already checked out).';
+                if (! $visitor->isQrValid()) {
+                    $reason = ! $visitor->qr_active ? 'deactivated' : 'expired';
+                    $note = "Visitor found (already checked out). QR is {$reason}.";
+                }
+
+                return redirect()->route('web.visitors.show', $visitor)->with('success', $note);
+            }
+
+            if (! $visitor->isQrValid()) {
+                $reason = ! $visitor->qr_active ? 'deactivated' : 'expired';
+
+                return redirect()->route('web.visitors.show', $visitor)
+                    ->with('success', "Visitor found. Note: QR is {$reason}.");
+            }
+
+            return redirect()->route('web.visitors.show', $visitor)
+                ->with('success', 'Visitor QR validated.');
+        }
+
+        // Check-out still requires an active, non-expired QR.
         if (! $visitor->isQrValid()) {
             $reason = ! $visitor->qr_active ? 'deactivated' : 'expired';
 
-            return back()->withInput()->with('error', "This QR code is {$reason} and cannot be used.");
+            return back()->withInput()->with('error', "This QR code is {$reason} and cannot be used for check-out.");
         }
-
-        $action = $validated['action'] ?? 'lookup';
 
         $this->logScan($visitor, $action, $request);
 
-        if ($action === 'check_out') {
-            if (! $visitor->isCheckedIn()) {
-                return redirect()->route('web.visitors.show', $visitor)
-                    ->with('error', 'Visitor is already checked out.');
-            }
-
-            $visitor->update(['time_out' => now()->format('H:i')]);
-
+        if (! $visitor->isCheckedIn()) {
             return redirect()->route('web.visitors.show', $visitor)
-                ->with('success', 'Visitor checked out via QR.');
+                ->with('error', 'Visitor is already checked out.');
         }
 
+        $visitor->update(['time_out' => now()->format('H:i')]);
+
         return redirect()->route('web.visitors.show', $visitor)
-            ->with('success', 'Visitor QR validated.');
+            ->with('success', 'Visitor checked out via QR.');
     }
 
     private function logScan(Visitor $visitor, string $action, Request $request): void

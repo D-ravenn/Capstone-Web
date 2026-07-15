@@ -16,6 +16,39 @@ class DashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_manager_web_dashboard_shows_overview(): void
+    {
+        $manager = User::factory()->manager()->create();
+        PoultryBatch::factory()->create();
+        MortalityRecord::factory()->create([
+            'record_date' => now()->toDateString(),
+            'death_count' => 4,
+        ]);
+        FeedRecord::factory()->create([
+            'record_date' => now()->toDateString(),
+            'quantity' => 120,
+        ]);
+        InventoryItem::factory()->lowStock()->create();
+
+        $response = $this->actingAs($manager)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertSee('Dashboard Overview')
+            ->assertSee('Active batches')
+            ->assertSee('Birds alive')
+            ->assertSee('Today’s mortality')
+            ->assertSee('Today’s feed')
+            ->assertSee('Low-stock items')
+            ->assertSee('Visitors today')
+            ->assertSee('Mortality trend')
+            ->assertSee('House status')
+            ->assertSee('Needs attention')
+            ->assertSee('Monthly income & expenses')
+            ->assertDontSee('Farm health indicators')
+            ->assertDontSee('Recent observations')
+            ->assertDontSee('Recent activity');
+    }
+
     public function test_manager_dashboard_includes_summaries(): void
     {
         $manager = User::factory()->manager()->create();
@@ -69,6 +102,7 @@ class DashboardTest extends TestCase
         $flockman = User::factory()->flockman()->create();
         $assigned = PoultryBatch::factory()->create();
         $other = PoultryBatch::factory()->create();
+        $assigned->poultryHouse->flockmen()->sync([$flockman->id]);
         $assigned->flockmen()->sync([$flockman->id]);
 
         MortalityRecord::factory()->create([
@@ -107,6 +141,7 @@ class DashboardTest extends TestCase
     {
         $flockman = User::factory()->flockman()->create();
         $batch = PoultryBatch::factory()->create();
+        $batch->poultryHouse->flockmen()->sync([$flockman->id]);
         $batch->flockmen()->sync([$flockman->id]);
 
         $response = $this->actingAs($flockman, 'sanctum')
@@ -122,6 +157,7 @@ class DashboardTest extends TestCase
     {
         $flockman = User::factory()->flockman()->create();
         $batch = PoultryBatch::factory()->create();
+        $batch->poultryHouse->flockmen()->sync([$flockman->id]);
         $batch->flockmen()->sync([$flockman->id]);
         FeedRecord::factory()->create([
             'poultry_batch_id' => $batch->id,

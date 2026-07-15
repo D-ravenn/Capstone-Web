@@ -57,4 +57,23 @@ enum NotificationType: string
             self::System => 'system',
         };
     }
+
+    /**
+     * Sidebar module key used for unread badge grouping on the web shell.
+     * Returns null when the alert should only appear on the Notifications item.
+     */
+    public function sidebarBadgeKey(): ?string
+    {
+        return match ($this) {
+            self::LowStock, self::CriticalStock, self::ExpiringInventory => 'inventory',
+            self::MissingFeed => 'feed',
+            self::MissingMedicine => 'medicine',
+            self::MortalityAlert, self::MortalitySpike => 'mortality',
+            self::MissingEnvironmental, self::EnvironmentalAlert => 'observations',
+            self::VisitorCheckIn, self::VisitorOverstay, self::VisitorSanitation => 'visitors',
+            self::BatchReminder, self::HarvestAge => 'batches',
+            self::ApprovalRequest, self::ApprovalResolved => 'users',
+            self::System => null,
+        };
+    }
 }

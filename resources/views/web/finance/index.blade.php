@@ -14,8 +14,14 @@
         <p class="page-subtitle">Vitarich harvest revenue, chicken manure sales, operational expenses, and estimated profit — not full accounting.</p>
     </div>
     <div class="page-toolbar">
-        <a href="{{ route('web.finance.create-revenue') }}" class="btn btn-primary btn-sm">Record revenue</a>
-        <a href="{{ route('web.finance.create-expense') }}" class="btn btn-outline btn-sm">Record expense</a>
+        <a href="{{ route('web.finance.create-revenue') }}" class="btn btn-primary btn-sm">
+            <x-icon.plus />
+            Record revenue
+        </a>
+        <a href="{{ route('web.finance.create-expense') }}" class="btn btn-outline btn-sm">
+            <x-icon.plus />
+            Record expense
+        </a>
     </div>
 </div>
 
@@ -79,30 +85,38 @@
 </div>
 
 <div class="card">
-    <form method="GET" class="filters">
-        <div class="field">
-            <label>From</label>
-            <input type="date" name="date_from" value="{{ $filters['date_from'] ?? $summary['period_from'] }}">
-        </div>
-        <div class="field">
-            <label>To</label>
-            <input type="date" name="date_to" value="{{ $filters['date_to'] ?? $summary['period_to'] }}">
-        </div>
-        <div class="field">
-            <label>Type</label>
-            <select name="entry_type">
-                <option value="">All</option>
-                <option value="revenue" @selected(($filters['entry_type'] ?? '') === 'revenue')>Revenue</option>
-                <option value="expense" @selected(($filters['entry_type'] ?? '') === 'expense')>Expense</option>
-            </select>
-        </div>
-        <button type="submit" class="btn btn-primary">Filter</button>
-    </form>
+    <div class="list-filter-row">
+        <form method="GET" class="filters filters--inline">
+            <input type="hidden" name="per_page" value="{{ request('per_page', $transactions->perPage()) }}">
+            <div class="field">
+                <label>From</label>
+                <input type="date" name="date_from" value="{{ $filters['date_from'] ?? $summary['period_from'] }}">
+            </div>
+            <div class="field">
+                <label>To</label>
+                <input type="date" name="date_to" value="{{ $filters['date_to'] ?? $summary['period_to'] }}">
+            </div>
+            <div class="field">
+                <label>Type</label>
+                <select name="entry_type">
+                    <option value="">All</option>
+                    <option value="revenue" @selected(($filters['entry_type'] ?? '') === 'revenue')>Revenue</option>
+                    <option value="expense" @selected(($filters['entry_type'] ?? '') === 'expense')>Expense</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </form>
+
+        @if ($transactions->total() > 0)
+            @include('partials.per-page-select', ['paginator' => $transactions])
+        @endif
+    </div>
 
     <div class="table-wrap">
         <table class="data">
             <thead>
                 <tr>
+                    <x-table.row-number-header />
                     <th>Date</th>
                     <th>Type</th>
                     <th>Category</th>
@@ -115,6 +129,7 @@
             <tbody>
                 @forelse ($transactions as $tx)
                     <tr>
+                        <x-table.row-number :paginator="$transactions" :loop="$loop" />
                         <td>{{ $tx->transaction_date?->format('M j, Y') }}</td>
                         <td>
                             <span class="badge {{ $tx->entry_type->value === 'revenue' ? 'badge-success' : 'badge-warning' }}">
@@ -138,7 +153,7 @@
                     </tr>
                 @empty
                     <x-table.empty
-                        :colspan="7"
+                        :colspan="8"
                         title="No financial transactions in this period"
                         message="Record poultry sales, manure revenue, or operational expenses to build financial summaries."
                     />
@@ -146,7 +161,6 @@
             </tbody>
         </table>
     </div>
-    {{ $transactions->links() }}
 </div>
 </div>
 @endsection

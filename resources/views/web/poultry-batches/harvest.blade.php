@@ -8,7 +8,6 @@
         <h1>Record harvest</h1>
         <p class="page-subtitle">{{ $batch->batch_code }} · Sell to Vitarich based on weight pricing</p>
     </div>
-    <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Cancel</a>
 </div>
 
 <div class="vitarich-banner">Harvested birds are sold to <strong>Vitarich</strong>. Revenue is calculated from total kilograms and the weight category price below.</div>

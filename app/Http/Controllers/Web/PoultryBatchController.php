@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Web;
 
 use App\Enums\BatchStatus;
 use App\Enums\AuditAction;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
 use App\Http\Controllers\Web\Concerns\ResolvesPageSize;
@@ -12,7 +11,6 @@ use App\Http\Requests\PoultryBatch\StorePoultryBatchRequest;
 use App\Http\Requests\PoultryBatch\UpdatePoultryBatchRequest;
 use App\Models\PoultryBatch;
 use App\Models\PoultryHouse;
-use App\Models\User;
 use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,8 +64,13 @@ class PoultryBatchController extends Controller
         }
 
         return view('web.poultry-batches.create', [
-            'houses' => PoultryHouse::query()->notArchived()->orderBy('name')->get()->unique(fn ($h) => strtolower($h->name))->values(),
-            'flockmen' => User::query()->where('role', UserRole::Flockman)->where('is_active', true)->orderBy('name')->get(),
+            'houses' => PoultryHouse::query()
+                ->with('flockmen')
+                ->notArchived()
+                ->orderBy('name')
+                ->get()
+                ->unique(fn ($h) => strtolower($h->name))
+                ->values(),
         ]);
     }
 
@@ -84,7 +87,7 @@ class PoultryBatchController extends Controller
             return back()->withInput()->with('error', $message);
         }
 
-        $batch = DB::transaction(function () use ($validated) {
+        $batch = DB::transaction(function () use ($validated, $house) {
             $batch = PoultryBatch::create([
                 'batch_code' => PoultryBatch::nextBatchCode(),
                 'poultry_house_id' => $validated['poultry_house_id'],
@@ -99,7 +102,8 @@ class PoultryBatchController extends Controller
                 'remarks' => $validated['remarks'] ?? null,
             ]);
 
-            $batch->flockmen()->sync($validated['flockman_ids'] ?? []);
+            // House staff is the source of truth for flockman access.
+            $batch->flockmen()->sync($house->flockmen()->pluck('users.id')->all());
 
             return $batch;
         });
@@ -114,7 +118,7 @@ class PoultryBatchController extends Controller
             return $redirect;
         }
 
-        $poultryBatch->load(['poultryHouse', 'flockmen', 'weightRecords']);
+        $poultryBatch->load(['poultryHouse.flockmen', 'flockmen', 'weightRecords']);
 
         return view('web.poultry-batches.show', [
             'batch' => $poultryBatch,
@@ -133,12 +137,17 @@ class PoultryBatchController extends Controller
                 ->with('error', 'Finished batches can no longer be edited.');
         }
 
-        $poultryBatch->load('flockmen');
+        $poultryBatch->load(['flockmen', 'poultryHouse.flockmen']);
 
         return view('web.poultry-batches.edit', [
             'batch' => $poultryBatch,
-            'houses' => PoultryHouse::query()->notArchived()->orderBy('name')->get()->unique(fn ($h) => strtolower($h->name))->values(),
-            'flockmen' => User::query()->where('role', UserRole::Flockman)->where('is_active', true)->orderBy('name')->get(),
+            'houses' => PoultryHouse::query()
+                ->with('flockmen')
+                ->notArchived()
+                ->orderBy('name')
+                ->get()
+                ->unique(fn ($h) => strtolower($h->name))
+                ->values(),
         ]);
     }
 
@@ -168,6 +177,8 @@ class PoultryBatchController extends Controller
                 $poultryBatch->current_population = $validated['bird_count'];
             }
 
+            $houseChanged = (int) $validated['poultry_house_id'] !== $poultryBatch->poultry_house_id;
+
             $poultryBatch->fill([
                 'poultry_house_id' => (int) $validated['poultry_house_id'],
                 'breed' => $validated['breed'],
@@ -178,8 +189,10 @@ class PoultryBatchController extends Controller
                 'remarks' => $validated['remarks'] ?? null,
             ])->save();
 
-            if (array_key_exists('flockman_ids', $validated)) {
-                $poultryBatch->flockmen()->sync($validated['flockman_ids'] ?? []);
+            if ($houseChanged) {
+                $poultryBatch->flockmen()->sync(
+                    $poultryBatch->poultryHouse->flockmen()->pluck('users.id')->all(),
+                );
             }
         });
 

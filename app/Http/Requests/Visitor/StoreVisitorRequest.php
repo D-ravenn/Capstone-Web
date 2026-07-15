@@ -44,6 +44,14 @@ class StoreVisitorRequest extends FormRequest
             'sanitation_checklist.hands_sanitized' => ['required', 'boolean'],
             'sanitation_checklist.protective_gear_worn' => ['required', 'boolean'],
             'sanitation_checklist.vehicle_disinfected' => ['required', 'boolean'],
+            'signature' => ['required', 'string', 'max:700000'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'signature.required' => 'Visitor signature is required. Ask the visitor to sign on the pad.',
         ];
     }
 }

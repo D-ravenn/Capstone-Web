@@ -31,7 +31,10 @@ class PoultryHouseController extends Controller
         }
 
         $houses = PoultryHouse::query()
-            ->with(['batches' => fn ($q) => $q->where('status', BatchStatus::Growing)->latest('arrival_date')])
+            ->with([
+                'flockmen',
+                'batches' => fn ($q) => $q->where('status', BatchStatus::Growing)->latest('arrival_date'),
+            ])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $query->where('name', 'like', "%{$request->string('search')}%");
             })
@@ -56,11 +59,38 @@ class PoultryHouseController extends Controller
             ->paginate($this->perPage($request, 20))
             ->withQueryString();
 
+        $houseSummary = null;
+        if ($request->string('view')->toString() === ''
+            && $request->string('archived')->toString() !== 'only') {
+            $houseSummary = $this->houseSummaryStats();
+        }
+
         return view('web.poultry-houses.index', [
             'houses' => $houses,
+            'houseSummary' => $houseSummary,
             'statuses' => HouseStatus::cases(),
             'filters' => $request->only(['search', 'status', 'archived', 'view']),
         ]);
+    }
+
+    /**
+     * @return array{total: int, occupied: int, empty: int, maintenance: int}
+     */
+    private function houseSummaryStats(): array
+    {
+        $houses = PoultryHouse::query()
+            ->notArchived()
+            ->with([
+                'batches' => fn ($q) => $q->where('status', BatchStatus::Growing)->latest('arrival_date'),
+            ])
+            ->get();
+
+        return [
+            'total' => $houses->count(),
+            'occupied' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'occupied')->count(),
+            'empty' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'empty')->count(),
+            'maintenance' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'maintenance')->count(),
+        ];
     }
 
     public function create(Request $request): View|RedirectResponse
@@ -81,9 +111,12 @@ class PoultryHouseController extends Controller
         }
 
         $validated = $request->validated();
-        unset($validated['image']);
+        unset($validated['image'], $validated['flockman_ids']);
 
-        $this->poultryHouseService->create($validated, $request->file('image'));
+        $this->poultryHouseService->create(
+            $validated,
+            $request->file('image'),
+        );
 
         return redirect()->route('web.poultry-houses.index')
             ->with('success', 'Poultry house created successfully.');
@@ -108,9 +141,13 @@ class PoultryHouseController extends Controller
         }
 
         $validated = $request->validated();
-        unset($validated['image']);
+        unset($validated['image'], $validated['flockman_ids']);
 
-        $this->poultryHouseService->update($poultryHouse, $validated, $request->file('image'));
+        $this->poultryHouseService->update(
+            $poultryHouse,
+            $validated,
+            $request->file('image'),
+        );
 
         return redirect()->route('web.poultry-houses.index')
             ->with('success', 'Poultry house updated successfully.');

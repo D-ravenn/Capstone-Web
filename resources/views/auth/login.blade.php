@@ -64,5 +64,6 @@
 
 <link rel="stylesheet" href="{{ asset('css/riamel-landing-v3.css') }}">
 <link rel="stylesheet" href="{{ asset('css/riamel-safety-v3.css') }}">
+<link rel="stylesheet" href="{{ asset('css/riamel-typography-v1.css') }}">
 <script src="{{ asset('js/riamel-safety-v3.js') }}" defer></script>
 @endsection

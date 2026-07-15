@@ -4,6 +4,49 @@
 (function () {
     'use strict';
 
+    /* Place breadcrumbs under page title; keep action buttons on the breadcrumb row */
+    (function placeBreadcrumbsBelowTitle() {
+        const crumbs = document.querySelector('main.content > nav.breadcrumbs');
+        const header = document.querySelector('main.content .page-header');
+        if (!header) {
+            if (crumbs) crumbs.classList.add('breadcrumbs--below-title');
+            return;
+        }
+
+        header.classList.add('page-header--stacked');
+
+        let meta = header.querySelector(':scope > .page-header-meta');
+        if (!meta) {
+            meta = document.createElement('div');
+            meta.className = 'page-header-meta';
+            header.appendChild(meta);
+        }
+
+        let toolbar = meta.querySelector(':scope > .page-toolbar')
+            || header.querySelector(':scope > .page-toolbar');
+        if (!toolbar) {
+            toolbar = document.createElement('div');
+            toolbar.className = 'page-toolbar';
+        }
+        if (toolbar.parentElement !== meta) {
+            meta.appendChild(toolbar);
+        }
+
+        Array.from(header.children).forEach(function (child) {
+            if (child === meta || child.classList.contains('page-header__title')) {
+                return;
+            }
+            if (child.matches('a.btn, button.btn, .btn') || child.querySelector(':scope > .btn')) {
+                toolbar.appendChild(child);
+            }
+        });
+
+        if (crumbs && crumbs.parentElement !== meta) {
+            meta.insertBefore(crumbs, meta.firstChild);
+            crumbs.classList.add('breadcrumbs--below-title');
+        }
+    })();
+
     /* Dismissible alerts with auto-hide for success */
     document.querySelectorAll('.alert-success, .alert-error').forEach(function (alert) {
         if (alert.querySelector('.alert-dismiss')) {
@@ -70,9 +113,16 @@
 
         titleEl.textContent = title;
         messageEl.textContent = message;
+        messageEl.hidden = !message;
         okBtn.textContent = okLabel;
         cancelBtn.textContent = 'Cancel';
         okBtn.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+
+        const extraEl = dialog.querySelector('[data-confirm-extra]');
+        if (extraEl) {
+            extraEl.innerHTML = '';
+            extraEl.hidden = true;
+        }
 
         dialog.hidden = false;
         dialog.classList.add('is-open');
@@ -178,7 +228,10 @@
             if (form.dataset.confirmed === '0') {
                 return;
             }
-            const btn = form.querySelector('[type="submit"]');
+            const btn = form.querySelector('[type="submit"]')
+                || (form.id
+                    ? document.querySelector('button[type="submit"][form="' + form.id + '"]')
+                    : null);
             if (btn && !btn.disabled) {
                 btn.classList.add('is-loading');
                 btn.disabled = true;

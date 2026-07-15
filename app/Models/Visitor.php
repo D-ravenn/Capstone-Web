@@ -19,12 +19,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'qr_expires_at',
     'qr_active',
     'sanitation_checklist',
+    'signature_path',
     'registered_by',
 ])]
 class Visitor extends Model
 {
     /** @use HasFactory<\Database\Factories\VisitorFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        $forgetCheckedInBadge = function (): void {
+            app(\App\Services\SidebarBadgeService::class)->forgetCheckedInVisitors();
+        };
+
+        static::saved($forgetCheckedInBadge);
+        static::deleted($forgetCheckedInBadge);
+    }
 
     /**
      * @return array<string, string>
@@ -37,6 +48,16 @@ class Visitor extends Model
             'qr_active' => 'boolean',
             'sanitation_checklist' => 'array',
         ];
+    }
+
+    public function signatureUrl(): ?string
+    {
+        return app(\App\Services\VisitorSignatureService::class)->viewUrl($this);
+    }
+
+    public function signaturePublicUrl(): ?string
+    {
+        return app(\App\Services\VisitorSignatureService::class)->url($this->signature_path);
     }
 
     public function registrar(): BelongsTo

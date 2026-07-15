@@ -30,6 +30,19 @@ class AppNotification extends Model
 
     protected $table = 'notifications';
 
+    protected static function booted(): void
+    {
+        $forgetBadges = function (AppNotification $notification): void {
+            if ($notification->user_id) {
+                app(\App\Services\SidebarBadgeService::class)
+                    ->forgetForUserId((int) $notification->user_id);
+            }
+        };
+
+        static::saved($forgetBadges);
+        static::deleted($forgetBadges);
+    }
+
     /**
      * @return array<string, string>
      */

@@ -102,15 +102,13 @@
 
     <div class="form-actions" style="border-top:none;padding-top:0;">
 
-        <button type="submit" class="btn btn-primary">
+        <a href="{{ route('web.mortality.index') }}" class="btn btn-outline">Cancel</a>
 
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+        <button type="submit" class="btn btn-primary">
 
             Save mortality record
 
         </button>
-
-        <a href="{{ route('web.mortality.index') }}" class="btn btn-outline">Cancel</a>
 
     </div>
 

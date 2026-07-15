@@ -68,7 +68,7 @@ class MortalityRecordController extends Controller
 
                     'poultry_batch_id',
 
-                    $user->assignedBatches()->select('poultry_batches.id'),
+                    $user->accessibleBatchIds(),
 
                 );
 

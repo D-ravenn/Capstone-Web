@@ -103,43 +103,28 @@ class PoultryBatchTest extends TestCase
             ->assertJsonPath('message', 'Archived poultry houses cannot receive new batches.');
     }
 
-    public function test_flockmen_can_be_assigned_to_batch(): void
+    public function test_batch_inherits_flockmen_from_house(): void
     {
         $manager = User::factory()->manager()->create();
         $house = PoultryHouse::factory()->create(['capacity' => 40000]);
         $flockmen = User::factory()->flockman()->count(2)->create();
+        $house->flockmen()->sync($flockmen->pluck('id')->all());
 
         $response = $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
             'poultry_house_id' => $house->id,
             'breed' => 'Cobb 500',
             'bird_count' => 1000,
             'arrival_date' => now()->toDateString(),
-            'flockman_ids' => $flockmen->pluck('id')->all(),
         ]);
 
         $response->assertCreated()->assertJsonCount(2, 'batch.flockmen');
     }
 
-    public function test_non_flockman_cannot_be_assigned(): void
-    {
-        $manager = User::factory()->manager()->create();
-        $house = PoultryHouse::factory()->create(['capacity' => 40000]);
-        $secretary = User::factory()->secretary()->create();
-
-        $this->actingAs($manager, 'sanctum')->postJson('/api/poultry-batches', [
-            'poultry_house_id' => $house->id,
-            'breed' => 'Cobb 500',
-            'bird_count' => 1000,
-            'arrival_date' => now()->toDateString(),
-            'flockman_ids' => [$secretary->id],
-        ])->assertUnprocessable()
-            ->assertJsonValidationErrors('flockman_ids.0');
-    }
-
-    public function test_flockman_sees_only_assigned_active_batches(): void
+    public function test_flockman_sees_only_house_assigned_active_batches(): void
     {
         $flockman = User::factory()->flockman()->create();
         $assigned = PoultryBatch::factory()->create();
+        $assigned->poultryHouse->flockmen()->sync([$flockman->id]);
         $assigned->flockmen()->sync([$flockman->id]);
         PoultryBatch::factory()->create();
 

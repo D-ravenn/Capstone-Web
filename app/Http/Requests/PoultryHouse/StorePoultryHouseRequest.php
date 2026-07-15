@@ -3,6 +3,7 @@
 namespace App\Http\Requests\PoultryHouse;
 
 use App\Enums\HouseStatus;
+use App\Enums\UserRole;
 use App\Rules\UniquePoultryHouseName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,13 @@ class StorePoultryHouseRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:500'],
             'status' => ['nullable', Rule::enum(HouseStatus::class)],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'flockman_ids' => ['nullable', 'array'],
+            'flockman_ids.*' => [
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q
+                    ->where('role', UserRole::Flockman->value)
+                    ->where('is_active', true)),
+            ],
         ];
     }
 }

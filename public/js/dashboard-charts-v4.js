@@ -150,23 +150,70 @@
     const houseCtx = document.getElementById('house-status-chart');
     if (houseCtx && data.houseStatus) {
         const hs = data.houseStatus;
-        new Chart(houseCtx, {
-            type: 'doughnut',
-            data: {
-                labels: hs.labels,
-                datasets: [{
-                    data: hs.counts,
-                    backgroundColor: hs.colors,
-                    borderWidth: 2,
-                    borderColor: '#fff',
-                    hoverOffset: 6,
-                }],
-            },
-            options: {
-                ...chartDefaults,
-                cutout: '68%',
-            },
-        });
+        const counts = (hs.counts || []).map((n) => Number(n) || 0);
+        const total = counts.reduce((sum, n) => sum + n, 0);
+        const hasData = total > 0;
+
+        if (hasData) {
+            const piePercentLabels = {
+                id: 'piePercentLabels',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    if (!meta || meta.hidden) return;
+
+                    ctx.save();
+                    ctx.font = '700 12px Plus Jakarta Sans, system-ui, sans-serif';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    meta.data.forEach((arc, index) => {
+                        const value = counts[index] || 0;
+                        if (value <= 0) return;
+
+                        const percent = Math.round((value / total) * 100);
+                        if (percent < 6) return;
+
+                        const { x, y } = arc.tooltipPosition();
+                        ctx.fillText(`${percent}%`, x, y);
+                    });
+
+                    ctx.restore();
+                },
+            };
+
+            new Chart(houseCtx, {
+                type: 'pie',
+                data: {
+                    labels: hs.labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: hs.colors || ['#16a34a', '#eab308', '#dc2626'],
+                        borderWidth: 3,
+                        borderColor: '#fff',
+                        hoverOffset: 6,
+                    }],
+                },
+                options: {
+                    ...chartDefaults,
+                    plugins: {
+                        ...chartDefaults.plugins,
+                        tooltip: {
+                            ...tooltipDefaults,
+                            callbacks: {
+                                label(ctx) {
+                                    const value = Number(ctx.parsed || 0);
+                                    const percent = total ? ((value / total) * 100).toFixed(1) : 0;
+                                    return ` ${ctx.label}: ${value} (${percent}%)`;
+                                },
+                            },
+                        },
+                    },
+                },
+                plugins: [piePercentLabels],
+            });
+        }
     }
 
     const monthlyCtx = document.getElementById('monthly-analytics-chart');
@@ -259,17 +306,76 @@
                 data: {
                     labels: finLabels,
                     datasets: [
-                        { label: 'Revenue', data: data.financial.map((r) => r.revenue), backgroundColor: '#2e7d32', borderRadius: 5 },
-                        { label: 'Expenses', data: data.financial.map((r) => r.expenses), backgroundColor: '#ef6c00', borderRadius: 5 },
+                        {
+                            label: 'Vitarich revenue',
+                            data: data.financial.map((r) => r.vitarich_revenue ?? 0),
+                            backgroundColor: '#2e7d32',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            maxBarThickness: 28,
+                        },
+                        {
+                            label: 'Manure revenue',
+                            data: data.financial.map((r) => r.manure_revenue ?? 0),
+                            backgroundColor: '#6a1b9a',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            maxBarThickness: 28,
+                        },
+                        {
+                            label: 'Expenses',
+                            data: data.financial.map((r) => r.expenses ?? 0),
+                            backgroundColor: '#ef6c00',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            maxBarThickness: 28,
+                        },
                     ],
                 },
                 options: {
                     ...chartDefaults,
                     plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 13 } } },
-                        tooltip: tooltipDefaults,
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                boxHeight: 12,
+                                usePointStyle: true,
+                                pointStyle: 'rectRounded',
+                                padding: 18,
+                                font: { size: 13, weight: '600' },
+                                color: '#334155',
+                            },
+                        },
+                        tooltip: {
+                            ...tooltipDefaults,
+                            callbacks: {
+                                label(ctx) {
+                                    const value = Number(ctx.parsed.y || 0);
+                                    return ` ${ctx.dataset.label}: ₱${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                                },
+                            },
+                        },
                     },
-                    scales: { y: { beginAtZero: true } },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#64748b', font: { size: 12, weight: '600' } },
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(15, 23, 42, 0.08)' },
+                            ticks: {
+                                color: '#64748b',
+                                font: { size: 11 },
+                                callback(value) {
+                                    return Number(value).toLocaleString();
+                                },
+                            },
+                        },
+                    },
+                    categoryPercentage: 0.72,
+                    barPercentage: 0.92,
                 },
             });
         }
