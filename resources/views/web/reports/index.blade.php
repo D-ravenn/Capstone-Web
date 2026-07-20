@@ -16,7 +16,7 @@
 
 <div class="card">
     <form method="GET" action="{{ route('web.reports.index') }}" class="filters">
-        <div class="field">
+        <div class="field field--wide">
             <label>Report type</label>
             <select name="type" required>
                 <option value="">Select type</option>
@@ -82,6 +82,7 @@
         @endphp
 
         @if ($rows->isNotEmpty())
+            <div style="overflow-x: auto;">
             <table class="data">
                 <thead>
                     <tr>
@@ -108,6 +109,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         @else
             <p class="empty">No records found for this report.</p>
         @endif
