@@ -156,7 +156,9 @@
             </div>
             <div class="overview-chart-body overview-chart-body--pie">
                 @if (($houseHealthChart['total'] ?? 0) > 0)
-                    <canvas id="house-status-chart" aria-label="House status pie chart"></canvas>
+                    <div class="overview-pie-chart">
+                        <canvas id="house-status-chart" aria-label="House status pie chart"></canvas>
+                    </div>
                     <ul class="overview-pie-legend">
                         @foreach ($houseHealthChart['labels'] as $i => $label)
                             <li>
