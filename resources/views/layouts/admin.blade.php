@@ -119,6 +119,17 @@
         </nav>
     </aside>
 
+    <script>
+        /* Apply saved sidebar state before first paint to avoid the expand-then-collapse flash on navigation */
+        (function () {
+            try {
+                if (localStorage.getItem('riamel_sidebar_collapsed') === '1' && !window.matchMedia('(max-width: 768px)').matches) {
+                    document.getElementById('sidebar').classList.add('is-collapsed');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <button type="button"
             class="sidebar-rail-toggle"
             id="sidebar-collapse"
