@@ -4,10 +4,10 @@
 
 @section('content')
 <div class="page-header">
-    <h1>Environmental observation</h1>
+    <h1>Environmental Observation</h1>
 </div>
 
-<div class="card" style="max-width:640px;">
+<div class="card" style="max-width:960px;">
     <form method="POST" action="{{ route('web.observations.store') }}" data-guard-unsaved data-loading data-loading-label="Saving observation…">
         @csrf
         <label for="poultry_batch_id">Batch</label>
