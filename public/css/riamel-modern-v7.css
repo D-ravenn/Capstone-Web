@@ -1151,14 +1151,19 @@ textarea {
 .overview-chart-body--pie {
     height: auto;
     min-height: 220px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem 1rem;
     align-items: center;
+    justify-content: center;
 }
 
-.overview-chart-body--pie canvas {
-    max-height: 210px;
+.overview-pie-chart {
+    position: relative;
+    height: 210px;
+    flex: 1 1 200px;
+    min-width: 180px;
+    max-width: 240px;
 }
 
 .overview-pie-legend {
@@ -1170,6 +1175,9 @@ textarea {
     gap: 0.55rem;
     font-size: 0.88rem;
     color: var(--text-secondary);
+    flex: 1 1 180px;
+    min-width: 170px;
+    max-width: 260px;
 }
 
 .overview-pie-legend li {
@@ -1212,11 +1220,6 @@ textarea {
 @media (max-width: 900px) {
     .overview-charts {
         grid-template-columns: 1fr;
-    }
-
-    .overview-chart-body--pie {
-        grid-template-columns: 1fr;
-        justify-items: center;
     }
 
     .overview-pie-legend {
@@ -1328,7 +1331,10 @@ select.riamel-select__native,
     position: absolute;
     top: calc(100% + 0.35rem);
     left: 0;
-    right: 0;
+    right: auto;
+    min-width: 100%;
+    width: max-content;
+    max-width: min(22rem, calc(100vw - 3rem));
     z-index: 90;
     margin: 0;
     padding: 0.35rem;
@@ -1337,8 +1343,34 @@ select.riamel-select__native,
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--shadow-md);
-    max-height: 16rem;
+    max-height: 20rem;
     overflow: auto;
+}
+
+/* Cards holding filter forms or enhanced selects must not clip the open dropdown menu */
+.card:has(.filters),
+.card:has(.riamel-select),
+.card .filters {
+    overflow: visible;
+}
+
+/* Keep the filter strip's own background inside the card's rounded corners */
+.card > .filters:first-child {
+    border-radius: 13px 13px 0 0;
+}
+
+.card > .filters:last-child {
+    border-radius: 0 0 13px 13px;
+}
+
+.card > .filters:first-child:last-child {
+    border-radius: 13px;
+}
+
+/* Wider filter field for long option labels (e.g. report types) */
+.filters .field--wide {
+    flex: 1 1 220px;
+    max-width: 280px;
 }
 
 .riamel-select__option {
