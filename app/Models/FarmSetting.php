@@ -47,7 +47,71 @@ class FarmSetting extends Model
             'notify_environmental_anomalies' => '1',
             'notify_batch_harvest_age' => '1',
             'notify_visitor_overstay' => '1',
+            ...static::inventoryCategoryColorDefaults(),
         ];
+    }
+
+    /**
+     * Default pill colors for inventory category badges (dark navy style).
+     *
+     * @return array<string, string>
+     */
+    public static function inventoryCategoryColorDefaults(): array
+    {
+        return [
+            'inventory_category_color_feed' => '#0F172A',
+            'inventory_category_color_medicine' => '#1E3A5F',
+            'inventory_category_color_supply' => '#334155',
+        ];
+    }
+
+    /**
+     * @return array<string, string> category value => hex color
+     */
+    public static function inventoryCategoryColors(): array
+    {
+        $colors = [];
+        foreach (static::inventoryCategoryColorDefaults() as $key => $default) {
+            $category = str_replace('inventory_category_color_', '', $key);
+            $colors[$category] = static::inventoryCategoryColor($category);
+        }
+
+        return $colors;
+    }
+
+    public static function inventoryCategoryColor(string $category): string
+    {
+        $key = 'inventory_category_color_'.$category;
+        $defaults = static::inventoryCategoryColorDefaults();
+        $value = (string) static::getValue($key, $defaults[$key] ?? '#0F172A');
+
+        return static::normalizeHexColor($value) ?? ($defaults[$key] ?? '#0F172A');
+    }
+
+    public static function contrastingTextColor(string $hex): string
+    {
+        $normalized = static::normalizeHexColor($hex) ?? '#0F172A';
+        $raw = ltrim($normalized, '#');
+        $r = hexdec(substr($raw, 0, 2));
+        $g = hexdec(substr($raw, 2, 2));
+        $b = hexdec(substr($raw, 4, 2));
+        $luminance = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
+
+        return $luminance > 0.55 ? '#111827' : '#FFFFFF';
+    }
+
+    public static function normalizeHexColor(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        if (preg_match('/^#([0-9A-Fa-f]{6})$/', $value, $matches) === 1) {
+            return '#'.strtoupper($matches[1]);
+        }
+
+        return null;
     }
 
     /**

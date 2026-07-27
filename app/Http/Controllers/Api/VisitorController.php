@@ -34,7 +34,7 @@ class VisitorController extends Controller
             ->latest('visit_date')
             ->latest('time_in')
             ->latest('id')
-            ->paginate(30);
+            ->paginate($this->perPage($request, 15));
 
         return VisitorResource::collection($visitors);
     }

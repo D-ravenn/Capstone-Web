@@ -28,6 +28,8 @@ class PoultryBatchResource extends JsonResource
 
             'arrival_date' => $this->arrival_date?->toDateString(),
 
+            'age_days' => $this->ageInDays(),
+
             'expected_harvest_date' => $this->expected_harvest_date?->toDateString(),
 
             'bird_count' => $this->bird_count,

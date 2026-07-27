@@ -28,7 +28,8 @@ class PoultryBatchTest extends TestCase
             $response->assertCreated()
                 ->assertJsonPath('batch.breed', 'Cobb 500')
                 ->assertJsonPath('batch.current_population', 38000)
-                ->assertJsonPath('batch.status', 'growing');
+                ->assertJsonPath('batch.status', 'growing')
+                ->assertJsonPath('batch.age_days', 0);
 
             $this->assertMatchesRegularExpression(
                 '/^PB-\d{6}$/',

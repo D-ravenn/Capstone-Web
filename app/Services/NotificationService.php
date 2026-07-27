@@ -218,7 +218,11 @@ class NotificationService
                 NotificationPriority::Critical,
                 $houseId,
                 $batch?->id,
-                ['today_total' => $todayTotal, 'prior_average' => round($priorAvg, 2)],
+                [
+                    'today_total' => $todayTotal,
+                    'prior_average' => round($priorAvg, 2),
+                    'mortality_record_id' => $record->id,
+                ],
                 'mortality-spike-'.$record->poultry_batch_id.'-'.$today,
             );
         }

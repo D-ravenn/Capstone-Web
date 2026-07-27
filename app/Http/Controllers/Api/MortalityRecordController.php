@@ -90,7 +90,7 @@ class MortalityRecordController extends Controller
 
             ->latest('id')
 
-            ->paginate(30);
+            ->paginate($this->perPage($request, 15));
 
 
 
@@ -102,7 +102,7 @@ class MortalityRecordController extends Controller
 
     /**
 
-     * Record mortality, store optional photos, and decrement batch quantity.
+     * Record mortality, store required photo evidence, and decrement batch quantity.
 
      */
 

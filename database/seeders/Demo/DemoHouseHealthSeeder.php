@@ -26,14 +26,13 @@ class DemoHouseHealthSeeder extends Seeder
         $humidityMid = (FarmSetting::humidityMin() + FarmSetting::humidityMax()) / 2;
         $feedItem = InventoryItem::query()
             ->where('category', InventoryCategory::Feed)
-            ->where('name', 'like', 'DEMO%')
             ->orderBy('name')
             ->first();
 
         $plans = [
-            'DEMO-G-H1' => 'healthy',
-            'DEMO-G-H2' => 'warning',
-            'DEMO-G-H3' => 'critical',
+            'G-H1' => 'healthy',
+            'G-H2' => 'warning',
+            'G-H3' => 'critical',
         ];
 
         foreach ($plans as $code => $target) {
@@ -120,7 +119,7 @@ class DemoHouseHealthSeeder extends Seeder
             FarmObservation::query()->create([
                 'poultry_batch_id' => $batch->id,
                 'record_date' => $today,
-                'observation' => 'Routine same-day environmental check for demo house status.',
+                'observation' => 'Routine same-day environmental check.',
                 'environmental_conditions' => 'Stable ventilation and litter moisture',
                 'temperature' => round($tempMid, 1),
                 'humidity' => round($humidityMid, 1),

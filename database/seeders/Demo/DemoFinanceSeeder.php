@@ -15,7 +15,7 @@ class DemoFinanceSeeder extends Seeder
     public function run(): void
     {
         $manager = User::query()->where('email', 'manager@riameldemo.test')->firstOrFail();
-        $batches = PoultryBatch::query()->where('batch_code', 'like', 'DEMO-H-%')->get();
+        $batches = PoultryBatch::query()->where('batch_code', 'like', 'H-%')->get();
         $finance = app(FinanceService::class);
         for ($month = 7; $month >= 0; $month--) {
             $index = 7 - $month;

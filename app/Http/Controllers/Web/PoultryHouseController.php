@@ -59,10 +59,10 @@ class PoultryHouseController extends Controller
             ->paginate($this->perPage($request, 20))
             ->withQueryString();
 
-        $houseSummary = null;
+            $houseSummary = null;
         if ($request->string('view')->toString() === ''
             && $request->string('archived')->toString() !== 'only') {
-            $houseSummary = $this->houseSummaryStats();
+            $houseSummary = $this->poultryHouseService->summaryStats();
         }
 
         return view('web.poultry-houses.index', [
@@ -71,26 +71,6 @@ class PoultryHouseController extends Controller
             'statuses' => HouseStatus::cases(),
             'filters' => $request->only(['search', 'status', 'archived', 'view']),
         ]);
-    }
-
-    /**
-     * @return array{total: int, occupied: int, empty: int, maintenance: int}
-     */
-    private function houseSummaryStats(): array
-    {
-        $houses = PoultryHouse::query()
-            ->notArchived()
-            ->with([
-                'batches' => fn ($q) => $q->where('status', BatchStatus::Growing)->latest('arrival_date'),
-            ])
-            ->get();
-
-        return [
-            'total' => $houses->count(),
-            'occupied' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'occupied')->count(),
-            'empty' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'empty')->count(),
-            'maintenance' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'maintenance')->count(),
-        ];
     }
 
     public function create(Request $request): View|RedirectResponse

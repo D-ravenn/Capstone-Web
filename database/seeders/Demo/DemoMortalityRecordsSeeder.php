@@ -14,7 +14,7 @@ class DemoMortalityRecordsSeeder extends Seeder
     public function run(): void
     {
         $context = new DemoContext();
-        foreach (PoultryBatch::query()->where('batch_code', 'like', 'DEMO-%')->get() as $index => $batch) {
+        foreach (PoultryBatch::query()->orderBy('batch_code')->get() as $index => $batch) {
             $staff = $batch->flockmen()->first();
             if (! $staff) continue;
             $end = Carbon::parse($batch->harvest_date ?? $context->now)->min($context->now);

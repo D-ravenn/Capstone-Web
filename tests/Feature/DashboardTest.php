@@ -77,6 +77,14 @@ class DashboardTest extends TestCase
             ->assertJsonPath('todays_farm_summary.inventory_alerts', 1)
             ->assertJsonStructure([
                 'active_batches',
+                'house_status_board',
+                'house_health_chart' => [
+                    'labels',
+                    'counts',
+                    'percentages',
+                    'colors',
+                    'total',
+                ],
                 'low_stock_items',
                 'recent_monitoring',
                 'production_summary',
@@ -95,6 +103,28 @@ class DashboardTest extends TestCase
                 'recent_activity',
                 'batch_population_chart',
             ]);
+    }
+
+    public function test_house_health_chart_counts_unique_houses(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $house = \App\Models\PoultryHouse::factory()->create(['name' => 'Shared House']);
+        PoultryBatch::factory()->create([
+            'poultry_house_id' => $house->id,
+            'batch_code' => 'SHARED-A',
+        ]);
+        PoultryBatch::factory()->create([
+            'poultry_house_id' => $house->id,
+            'batch_code' => 'SHARED-B',
+        ]);
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/dashboard');
+
+        $response->assertOk()
+            ->assertJsonPath('house_health_chart.total', 1);
+
+        $this->assertGreaterThanOrEqual(2, count($response->json('house_status_board')));
     }
 
     public function test_flockman_dashboard_is_scoped_to_assigned_batches(): void

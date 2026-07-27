@@ -100,6 +100,7 @@ class DashboardService
                 ]);
 
         $houseBoard = $this->houseStatusBoard($activeBatches);
+        $houseHealthChart = $this->houseHealthChart($houseBoard);
         $mortalityTrend = $this->mortalityTrend($batchIds, 7);
         $feedTrend = $this->feedTrend($batchIds, 7);
         $recentMonitoring = $this->recentMonitoring($user, $batchIds);
@@ -149,6 +150,8 @@ class DashboardService
                 'age_days' => $batch->ageInDays(),
             ])->values(),
             'house_status_board' => $houseBoard,
+            // Shared by web + mobile pie so both count unique houses the same way.
+            'house_health_chart' => $houseHealthChart,
             'mortality_today' => $mortalityToday,
             'feed_today' => round($feedToday, 2),
             'visitors_today' => $visitorsToday,
@@ -330,6 +333,61 @@ class DashboardService
                 'mortality_today' => $mortalityToday,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Aggregate board rows into unique-house health counts for the overview pie.
+     * When a house has multiple growing batches, the worst status wins.
+     *
+     * @param  list<array<string, mixed>>  $houseBoard
+     * @return array{
+     *     labels: list<string>,
+     *     counts: list<int>,
+     *     percentages: list<float>,
+     *     colors: list<string>,
+     *     total: int
+     * }
+     */
+    private function houseHealthChart(array $houseBoard): array
+    {
+        $rank = ['healthy' => 0, 'warning' => 1, 'critical' => 2];
+        $byHouse = [];
+
+        foreach ($houseBoard as $row) {
+            $houseKey = $row['house_id'] ?? ('name:'.($row['house'] ?? 'unknown'));
+            $status = strtolower((string) ($row['status'] ?? 'healthy'));
+            if (! isset($rank[$status])) {
+                $status = 'healthy';
+            }
+
+            if (! isset($byHouse[$houseKey]) || $rank[$status] > $rank[$byHouse[$houseKey]]) {
+                $byHouse[$houseKey] = $status;
+            }
+        }
+
+        $counts = ['healthy' => 0, 'warning' => 0, 'critical' => 0];
+        foreach ($byHouse as $status) {
+            $counts[$status]++;
+        }
+
+        $total = array_sum($counts);
+        $denom = max(1, $total);
+
+        return [
+            'labels' => ['Healthy', 'Warning', 'Critical'],
+            'counts' => [
+                $counts['healthy'],
+                $counts['warning'],
+                $counts['critical'],
+            ],
+            'percentages' => [
+                round(($counts['healthy'] / $denom) * 100, 1),
+                round(($counts['warning'] / $denom) * 100, 1),
+                round(($counts['critical'] / $denom) * 100, 1),
+            ],
+            'colors' => ['#16a34a', '#eab308', '#dc2626'],
+            'total' => $total,
+        ];
     }
 
     /**
@@ -625,6 +683,7 @@ class DashboardService
                 'priority' => in_array($aiAlert->risk_level, ['high', 'critical'], true) ? 'critical' : 'warning',
                 'label' => 'Review AI mortality alert',
                 'url' => route('web.mortality.show', $aiAlert->mortality_record_id),
+                'mortality_record_id' => $aiAlert->mortality_record_id,
             ];
         }
 

@@ -20,6 +20,7 @@ class SettingsPagesTest extends TestCase
             ->assertOk()
             ->assertSee('Settings')
             ->assertSee('Farm information')
+            ->assertSee('Inventory category colors')
             ->assertSee('Notification preferences')
             ->assertSee('Account & security', false);
     }
@@ -58,6 +59,9 @@ class SettingsPagesTest extends TestCase
                 'notify_environmental_anomalies' => '1',
                 'notify_batch_harvest_age' => '1',
                 'notify_visitor_overstay' => '1',
+                'inventory_category_color_feed' => '#0F172A',
+                'inventory_category_color_medicine' => '#1E3A5F',
+                'inventory_category_color_supply' => '#334155',
             ])
             ->assertRedirect(route('web.settings.edit'));
 
@@ -65,6 +69,39 @@ class SettingsPagesTest extends TestCase
         $this->assertSame('25', FarmSetting::getValue('default_pagination_size'));
         $this->assertSame('0', FarmSetting::getValue('notify_secretary_low_inventory'));
         $this->assertSame('9', FarmSetting::getValue('mortality_daily_threshold'));
+        $this->assertSame('#1E3A5F', FarmSetting::getValue('inventory_category_color_medicine'));
+    }
+
+    public function test_manager_can_update_inventory_category_colors(): void
+    {
+        $manager = User::factory()->manager()->create();
+        FarmSetting::ensureDefaults();
+
+        $this->actingAs($manager)
+            ->put(route('web.settings.update'), [
+                'farm_name' => 'Riamel Poultry Farm',
+                'integrator_name' => 'Vitarich',
+                'farm_address' => 'Kidapawan City',
+                'farm_contact_number' => '',
+                'system_description' => '',
+                'default_harvest_age_days' => 35,
+                'default_pagination_size' => 30,
+                'timezone' => 'Asia/Manila',
+                'date_format' => 'F j, Y',
+                'notify_manager_high_mortality' => '1',
+                'notify_secretary_low_inventory' => '1',
+                'notify_environmental_anomalies' => '1',
+                'notify_batch_harvest_age' => '1',
+                'notify_visitor_overstay' => '1',
+                'inventory_category_color_feed' => '#14532D',
+                'inventory_category_color_medicine' => '#9A3412',
+                'inventory_category_color_supply' => '#1E40AF',
+            ])
+            ->assertRedirect(route('web.settings.edit'));
+
+        $this->assertSame('#14532D', FarmSetting::inventoryCategoryColor('feed'));
+        $this->assertSame('#9A3412', FarmSetting::inventoryCategoryColor('medicine'));
+        $this->assertSame('#1E40AF', FarmSetting::inventoryCategoryColor('supply'));
     }
 
     public function test_manager_can_update_thresholds_on_rules_page(): void
@@ -111,6 +148,9 @@ class SettingsPagesTest extends TestCase
                 'notify_environmental_anomalies' => '1',
                 'notify_batch_harvest_age' => '1',
                 'notify_visitor_overstay' => '1',
+                'inventory_category_color_feed' => '#0F172A',
+                'inventory_category_color_medicine' => '#1E3A5F',
+                'inventory_category_color_supply' => '#334155',
             ])
             ->assertRedirect()
             ->assertSessionHas('error');

@@ -36,7 +36,7 @@ class FarmObservationController extends Controller
                 fn ($query) => $query->whereDate('record_date', '<=', $request->string('date_to')))
             ->latest('record_date')
             ->latest('id')
-            ->paginate(30);
+            ->paginate($this->perPage($request, 15));
 
         return FarmObservationResource::collection($observations);
     }

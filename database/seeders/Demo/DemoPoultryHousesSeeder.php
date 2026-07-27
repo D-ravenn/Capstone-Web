@@ -36,7 +36,7 @@ class DemoPoultryHousesSeeder extends Seeder
                 [
                     'capacity' => $capacity,
                     'status' => $status,
-                    'description' => "Deterministic demonstration {$name} for operational reporting.",
+                    'description' => "{$name} for operational reporting.",
                     'image_path' => DemoImageFactory::storeHouseImage($name),
                     'archived_at' => null,
                 ],

@@ -2,16 +2,15 @@
 
 namespace App\Services;
 
+use App\Enums\InventoryCategory;
 use App\Http\Resources\MortalityRecordResource;
 use App\Models\FarmObservation;
-use App\Models\FeedRecord;
-use App\Models\MedicineRecord;
+use App\Models\InventoryItem;
 use App\Models\MortalityRecord;
 use App\Models\OfflineSyncLog;
 use App\Models\PoultryBatch;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +20,9 @@ class OfflineSyncService
     public function __construct(
         private readonly MortalityRecordService $mortalityRecords,
         private readonly MortalityImageService $mortalityImages,
+        private readonly FeedRecordService $feedRecords,
+        private readonly MedicineRecordService $medicineRecords,
+        private readonly NotificationService $notifications,
     ) {}
 
     /**
@@ -38,6 +40,9 @@ class OfflineSyncService
                 $results[] = match ($record['type']) {
                     'mortality' => $this->pushMortality($user, $record['payload']),
                     'mortality_photos' => $this->pushMortalityPhotos($user, $record['payload']),
+                    'feed' => $this->pushFeed($user, $record['payload']),
+                    'medicine' => $this->pushMedicine($user, $record['payload']),
+                    'observation' => $this->pushObservation($user, $record['payload']),
                     default => throw ValidationException::withMessages([
                         "records.{$index}.type" => ['Unsupported sync record type for durable write.'],
                     ]),
@@ -53,6 +58,139 @@ class OfflineSyncService
         }
 
         return compact('processed', 'results', 'errors');
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function pushFeed(User $user, array $payload): array
+    {
+        $validated = Validator::make($payload, [
+            'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
+            'inventory_item_id' => ['required', 'integer', 'exists:inventory_items,id'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'record_date' => ['required', 'date', 'before_or_equal:today'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+        ])->validate();
+
+        $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
+        $item = InventoryItem::query()->findOrFail($validated['inventory_item_id']);
+
+        if (! $batch->isActive()) {
+            throw ValidationException::withMessages([
+                'poultry_batch_id' => ['Feed can only be recorded for active batches.'],
+            ]);
+        }
+
+        if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
+            throw ValidationException::withMessages([
+                'poultry_batch_id' => ['You are not assigned to the poultry house for this batch.'],
+            ]);
+        }
+
+        if ($item->category !== InventoryCategory::Feed) {
+            throw ValidationException::withMessages([
+                'inventory_item_id' => ['The selected item is not a feed.'],
+            ]);
+        }
+
+        $record = $this->feedRecords->create($validated, $user);
+
+        return [
+            'type' => 'feed',
+            'feed_record_id' => $record->id,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function pushMedicine(User $user, array $payload): array
+    {
+        $validated = Validator::make($payload, [
+            'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
+            'inventory_item_id' => ['required', 'integer', 'exists:inventory_items,id'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'dosage' => ['required', 'string', 'max:255'],
+            'purpose' => ['required', 'string', 'max:255'],
+            'record_date' => ['required', 'date', 'before_or_equal:today'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+        ])->validate();
+
+        $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
+        $item = InventoryItem::query()->findOrFail($validated['inventory_item_id']);
+
+        if (! $batch->isActive()) {
+            throw ValidationException::withMessages([
+                'poultry_batch_id' => ['Medicine can only be recorded for active batches.'],
+            ]);
+        }
+
+        if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
+            throw ValidationException::withMessages([
+                'poultry_batch_id' => ['You are not assigned to the poultry house for this batch.'],
+            ]);
+        }
+
+        if ($item->category !== InventoryCategory::Medicine) {
+            throw ValidationException::withMessages([
+                'inventory_item_id' => ['The selected item is not a medicine.'],
+            ]);
+        }
+
+        $record = $this->medicineRecords->create($validated, $user);
+
+        return [
+            'type' => 'medicine',
+            'medicine_record_id' => $record->id,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function pushObservation(User $user, array $payload): array
+    {
+        $validated = Validator::make($payload, [
+            'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
+            'observation' => ['required', 'string', 'max:2000'],
+            'environmental_conditions' => ['required', 'string', 'max:500'],
+            'temperature' => ['nullable', 'numeric', 'between:-10,60'],
+            'humidity' => ['nullable', 'numeric', 'between:0,100'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+            'record_date' => ['required', 'date', 'before_or_equal:today'],
+        ])->validate();
+
+        $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
+
+        if (! $batch->isActive()) {
+            throw ValidationException::withMessages([
+                'poultry_batch_id' => ['Observations can only be recorded for active batches.'],
+            ]);
+        }
+
+        if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
+            throw ValidationException::withMessages([
+                'poultry_batch_id' => ['You are not assigned to the poultry house for this batch.'],
+            ]);
+        }
+
+        $observation = FarmObservation::create([
+            ...$validated,
+            'recorded_by' => $user->id,
+        ]);
+
+        $this->notifications->notifyEnvironmentalObservation(
+            $observation->load('batch.house'),
+        );
+
+        return [
+            'type' => 'observation',
+            'farm_observation_id' => $observation->id,
+        ];
     }
 
     /**

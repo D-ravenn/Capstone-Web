@@ -6,7 +6,7 @@ use Illuminate\Support\Carbon;
 
 class DemoContext
 {
-    public const FLAG = 'demo_dataset_v4_seeded';
+    public const FLAG = 'demo_dataset_v5_seeded';
 
     public readonly Carbon $now;
 

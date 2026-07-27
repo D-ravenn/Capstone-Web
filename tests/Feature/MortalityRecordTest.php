@@ -24,18 +24,26 @@ class MortalityRecordTest extends TestCase
         return $flockman;
     }
 
+    private function evidencePhoto(string $name = 'evidence.jpg'): UploadedFile
+    {
+        return UploadedFile::fake()->image($name);
+    }
+
     public function test_flockman_records_mortality_with_am_pm_counts(): void
     {
+        Storage::fake('public');
+
         $batch = PoultryBatch::factory()->create(['current_population' => 1000]);
         $flockman = $this->assignedFlockman($batch);
 
-        $response = $this->actingAs($flockman, 'sanctum')->postJson('/api/mortality-records', [
+        $response = $this->actingAs($flockman, 'sanctum')->post('/api/mortality-records', [
             'poultry_batch_id' => $batch->id,
             'deaths_am' => 2,
             'deaths_pm' => 3,
             'cause' => 'Unknown',
             'record_date' => now()->toDateString(),
-        ]);
+            'photos' => [$this->evidencePhoto('am-pm.jpg')],
+        ], ['Accept' => 'application/json']);
 
         $response->assertCreated()
             ->assertJsonPath('record.death_count', 5)
@@ -47,16 +55,19 @@ class MortalityRecordTest extends TestCase
 
     public function test_flockman_records_mortality_and_batch_quantity_is_decremented(): void
     {
+        Storage::fake('public');
+
         $batch = PoultryBatch::factory()->create(['current_population' => 1000]);
         $flockman = $this->assignedFlockman($batch);
 
-        $response = $this->actingAs($flockman, 'sanctum')->postJson('/api/mortality-records', [
+        $response = $this->actingAs($flockman, 'sanctum')->post('/api/mortality-records', [
             'poultry_batch_id' => $batch->id,
             'death_count' => 5,
             'cause' => 'Heat stress',
             'description' => 'Found during morning check',
             'record_date' => now()->toDateString(),
-        ]);
+            'photos' => [$this->evidencePhoto()],
+        ], ['Accept' => 'application/json']);
 
         $response->assertCreated()
             ->assertJsonPath('record.death_count', 5)
@@ -163,15 +174,18 @@ class MortalityRecordTest extends TestCase
 
     public function test_death_count_cannot_exceed_current_quantity(): void
     {
+        Storage::fake('public');
+
         $batch = PoultryBatch::factory()->create(['current_population' => 10]);
         $flockman = $this->assignedFlockman($batch);
 
-        $this->actingAs($flockman, 'sanctum')->postJson('/api/mortality-records', [
+        $this->actingAs($flockman, 'sanctum')->post('/api/mortality-records', [
             'poultry_batch_id' => $batch->id,
             'death_count' => 15,
             'cause' => 'Unknown',
             'record_date' => now()->toDateString(),
-        ])->assertUnprocessable()
+            'photos' => [$this->evidencePhoto()],
+        ], ['Accept' => 'application/json'])->assertUnprocessable()
             ->assertJsonValidationErrors('death_count');
 
         $this->assertDatabaseCount('mortality_records', 0);
@@ -193,29 +207,35 @@ class MortalityRecordTest extends TestCase
 
     public function test_flockman_cannot_record_for_unassigned_batch(): void
     {
+        Storage::fake('public');
+
         $flockman = User::factory()->flockman()->create();
         $batch = PoultryBatch::factory()->create();
 
-        $this->actingAs($flockman, 'sanctum')->postJson('/api/mortality-records', [
+        $this->actingAs($flockman, 'sanctum')->post('/api/mortality-records', [
             'poultry_batch_id' => $batch->id,
             'death_count' => 1,
             'cause' => 'Unknown',
             'record_date' => now()->toDateString(),
-        ])->assertUnprocessable()
+            'photos' => [$this->evidencePhoto()],
+        ], ['Accept' => 'application/json'])->assertUnprocessable()
             ->assertJsonValidationErrors('poultry_batch_id');
     }
 
     public function test_inactive_batch_is_rejected(): void
     {
+        Storage::fake('public');
+
         $batch = PoultryBatch::factory()->harvested()->create(['current_population' => 100]);
         $flockman = $this->assignedFlockman($batch);
 
-        $this->actingAs($flockman, 'sanctum')->postJson('/api/mortality-records', [
+        $this->actingAs($flockman, 'sanctum')->post('/api/mortality-records', [
             'poultry_batch_id' => $batch->id,
             'death_count' => 1,
             'cause' => 'Unknown',
             'record_date' => now()->toDateString(),
-        ])->assertUnprocessable()
+            'photos' => [$this->evidencePhoto()],
+        ], ['Accept' => 'application/json'])->assertUnprocessable()
             ->assertJsonValidationErrors('poultry_batch_id');
     }
 
@@ -236,15 +256,18 @@ class MortalityRecordTest extends TestCase
 
     public function test_manager_can_record_for_any_batch(): void
     {
+        Storage::fake('public');
+
         $manager = User::factory()->manager()->create();
         $batch = PoultryBatch::factory()->create(['current_population' => 200]);
 
-        $this->actingAs($manager, 'sanctum')->postJson('/api/mortality-records', [
+        $this->actingAs($manager, 'sanctum')->post('/api/mortality-records', [
             'poultry_batch_id' => $batch->id,
             'death_count' => 3,
             'cause' => 'Injury',
             'record_date' => now()->toDateString(),
-        ])->assertCreated();
+            'photos' => [$this->evidencePhoto()],
+        ], ['Accept' => 'application/json'])->assertCreated();
 
         $this->assertSame(197, $batch->fresh()->current_population);
     }

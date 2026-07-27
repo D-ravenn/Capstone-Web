@@ -15,6 +15,7 @@ class DemoDataClearService
         'demo_dataset_v2_seeded',
         'demo_dataset_v3_seeded',
         'demo_dataset_v4_seeded',
+        'demo_dataset_v5_seeded',
         'demo_weight_v1_seeded',
     ];
 

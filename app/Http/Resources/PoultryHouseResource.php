@@ -20,10 +20,17 @@ class PoultryHouseResource extends JsonResource
             'name' => $this->name,
             'capacity' => $this->capacity,
             'description' => $this->description,
+            'image_url' => $this->imageUrl(),
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
+            'display_status' => $this->displayStatus(),
+            'display_status_label' => $this->displayStatusLabel(),
             'is_archived' => $this->isArchived(),
             'archived_at' => $this->archived_at?->toIso8601String(),
+            'active_batch_code' => $this->when(
+                $this->relationLoaded('batches'),
+                fn () => $this->activeBatch()?->batch_code,
+            ),
             'flockmen' => $this->whenLoaded('flockmen', fn () => $this->flockmen->map(fn ($user) => [
                 'id' => $user->id,
                 'name' => $user->name,

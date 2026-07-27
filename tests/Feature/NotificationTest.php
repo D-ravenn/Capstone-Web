@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\NotificationType;
 use App\Models\AppNotification;
-use App\Models\ApprovalRequest;
 use App\Models\InventoryItem;
 use App\Models\PoultryBatch;
+use App\Models\PoultryHouse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -54,6 +54,7 @@ class NotificationTest extends TestCase
     {
         $manager = User::factory()->manager()->create();
         $secretary = User::factory()->secretary()->create();
+        $house = PoultryHouse::factory()->create();
 
         $this->actingAs($secretary, 'sanctum')->postJson('/api/users', [
             'name' => 'New Worker',
@@ -61,6 +62,7 @@ class NotificationTest extends TestCase
             'role' => 'flockman',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'poultry_house_id' => $house->id,
         ])->assertCreated();
 
         $this->assertDatabaseHas('notifications', [
@@ -104,5 +106,75 @@ class NotificationTest extends TestCase
             'user_id' => $flockman->id,
             'type' => NotificationType::BatchReminder->value,
         ]);
+    }
+
+    public function test_can_filter_notifications_by_read_status(): void
+    {
+        $user = User::factory()->manager()->create();
+        AppNotification::factory()->create(['user_id' => $user->id]);
+        AppNotification::factory()->read()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/notifications?status=read')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.is_read', true);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/notifications?status=unread')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.is_read', false);
+    }
+
+    public function test_mark_all_as_read_returns_ids_and_supports_undo(): void
+    {
+        $user = User::factory()->manager()->create();
+        $first = AppNotification::factory()->create(['user_id' => $user->id]);
+        $second = AppNotification::factory()->create(['user_id' => $user->id]);
+        AppNotification::factory()->read()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/notifications/read-all')
+            ->assertOk();
+
+        $ids = $response->json('ids');
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $ids);
+
+        $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/notifications/unread', ['ids' => $ids])
+            ->assertOk();
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $first->id,
+            'read_at' => null,
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'id' => $second->id,
+            'read_at' => null,
+        ]);
+    }
+
+    public function test_low_stock_notification_includes_inventory_item_id(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $secretary = User::factory()->secretary()->create();
+        $item = InventoryItem::factory()->create([
+            'current_stock' => 6,
+            'reorder_level' => 5,
+        ]);
+
+        $this->actingAs($secretary, 'sanctum')
+            ->postJson("/api/inventory-items/{$item->id}/stock-out", [
+                'quantity' => 2,
+            ])->assertOk();
+
+        $notification = AppNotification::query()
+            ->where('user_id', $manager->id)
+            ->where('type', NotificationType::LowStock->value)
+            ->first();
+
+        $this->assertNotNull($notification);
+        $this->assertSame($item->id, data_get($notification->data, 'inventory_item_id'));
     }
 }

@@ -49,7 +49,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
     // Notifications: every authenticated user.
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::get('/notifications/badges', [NotificationController::class, 'badges']);
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::patch('/notifications/unread', [NotificationController::class, 'markUnread']);
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::patch('/notifications/{notification}/archive', [NotificationController::class, 'archive']);
     Route::get('/notifications', [NotificationController::class, 'index']);

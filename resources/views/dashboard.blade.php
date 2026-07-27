@@ -29,6 +29,13 @@
             'url' => match ($alert['type'] ?? null) {
                 'low_stock' => route('web.inventory.index', ['low_stock' => 1]),
                 'approval' => route('web.users.index'),
+                'batch_reminder' => route('web.poultry-batches.index'),
+                'mortality', 'mortality_alert', 'mortality_spike', 'ai_advisory' => route('web.mortality.index'),
+                'feed', 'missing_feed' => route('web.feed-records.index'),
+                'medicine', 'missing_medicine' => route('web.medicine-records.index'),
+                'observation', 'missing_environmental', 'environmental_alert' => route('web.observations.index'),
+                'visitor', 'visitor_check_in', 'visitor_overstay', 'visitor_sanitation' => route('web.visitors.index'),
+                'harvest', 'harvest_age', 'batch' => route('web.poultry-batches.index'),
                 default => route('web.notifications.index'),
             },
         ]);
@@ -40,27 +47,12 @@
         ->take(8)
         ->values();
 
-    $board = collect($summary['house_status_board'] ?? []);
-    $healthCounts = [
-        'healthy' => $board->where('status', 'healthy')->count(),
-        'warning' => $board->where('status', 'warning')->count(),
-        'critical' => $board->where('status', 'critical')->count(),
-    ];
-    $houseHealthTotal = max(1, array_sum($healthCounts));
-    $houseHealthChart = [
+    $houseHealthChart = $summary['house_health_chart'] ?? [
         'labels' => ['Healthy', 'Warning', 'Critical'],
-        'counts' => [
-            $healthCounts['healthy'],
-            $healthCounts['warning'],
-            $healthCounts['critical'],
-        ],
-        'percentages' => [
-            round(($healthCounts['healthy'] / $houseHealthTotal) * 100, 1),
-            round(($healthCounts['warning'] / $houseHealthTotal) * 100, 1),
-            round(($healthCounts['critical'] / $houseHealthTotal) * 100, 1),
-        ],
+        'counts' => [0, 0, 0],
+        'percentages' => [0, 0, 0],
         'colors' => ['#16a34a', '#eab308', '#dc2626'],
-        'total' => array_sum($healthCounts),
+        'total' => 0,
     ];
 @endphp
 

@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\BatchDailyLogService;
 use App\Services\MedicationProgramService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FarmWorkflowTest extends TestCase
@@ -101,6 +103,8 @@ class FarmWorkflowTest extends TestCase
 
     public function test_manager_can_record_mortality_with_am_pm_on_web_portal(): void
     {
+        Storage::fake('public');
+
         $manager = User::factory()->manager()->create();
         $batch = PoultryBatch::factory()->create(['current_population' => 500]);
 
@@ -111,6 +115,7 @@ class FarmWorkflowTest extends TestCase
                 'deaths_pm' => 2,
                 'cause' => 'Heat stress',
                 'record_date' => now()->toDateString(),
+                'photos' => [UploadedFile::fake()->image('web-evidence.jpg')],
             ])
             ->assertRedirect();
 

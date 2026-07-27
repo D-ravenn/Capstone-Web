@@ -42,7 +42,7 @@ class InventoryItemController extends Controller
                 fn ($query) => $query->where('category', $request->string('category')))
             ->when($request->boolean('low_stock'), fn ($query) => $query->lowStock())
             ->orderBy($sortColumn, $sortDirection)
-            ->paginate(50);
+            ->paginate($this->perPage($request, 15));
 
         return InventoryItemResource::collection($items);
     }
@@ -147,12 +147,15 @@ class InventoryItemController extends Controller
     /**
      * Movement history for one item (inventory history).
      */
-    public function transactions(InventoryItem $inventoryItem): AnonymousResourceCollection
+    public function transactions(Request $request, InventoryItem $inventoryItem): AnonymousResourceCollection
     {
+        $direction = $request->string('direction')->toString() === 'asc' ? 'asc' : 'desc';
+
         $transactions = $inventoryItem->transactions()
             ->with('recorder')
-            ->latest()
-            ->paginate(30);
+            ->orderBy('created_at', $direction)
+            ->orderBy('id', $direction)
+            ->paginate($this->perPage($request, 15));
 
         return InventoryTransactionResource::collection($transactions);
     }

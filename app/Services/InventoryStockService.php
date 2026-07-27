@@ -32,6 +32,7 @@ class InventoryStockService
             $item = InventoryItem::query()->lockForUpdate()->findOrFail($item->id);
 
             $item->current_stock = round($item->current_stock + $quantity, 2);
+            $item->recorded_stock = round($item->recorded_stock + $quantity, 2);
             $item->save();
 
             return $this->createTransaction(

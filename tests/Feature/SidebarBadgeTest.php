@@ -102,4 +102,30 @@ class SidebarBadgeTest extends TestCase
             ->assertOk()
             ->assertDontSee('aria-label="Notifications, 1 pending"', false);
     }
+
+    public function test_api_badges_endpoint_returns_module_counts(): void
+    {
+        $manager = User::factory()->manager()->create();
+
+        AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::MortalityAlert,
+        ]);
+        AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::LowStock,
+        ]);
+        Visitor::factory()->create(['qr_code' => 'V-API-IN-001']);
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/notifications/badges');
+
+        $response->assertOk()
+            ->assertJsonPath('unread_count', 2)
+            ->assertJsonPath('badges.notifications', 2)
+            ->assertJsonPath('badges.mortality', 1)
+            ->assertJsonPath('badges.inventory', 1)
+            ->assertJsonPath('badges.visitors', 1)
+            ->assertJsonPath('formatted.notifications', '2');
+    }
 }

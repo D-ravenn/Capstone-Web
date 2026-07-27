@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\Concerns\ResolvesPageSize;
 use App\Http\Requests\Inventory\StockMovementRequest;
 use App\Http\Requests\Inventory\StoreInventoryItemRequest;
 use App\Http\Requests\Inventory\UpdateInventoryItemRequest;
+use App\Models\FarmSetting;
 use App\Models\InventoryItem;
 use App\Services\AuditLogService;
 use App\Services\InventoryStockService;
@@ -50,6 +51,7 @@ class InventoryController extends Controller
         return view('web.inventory.index', [
             'items' => $items,
             'categories' => InventoryCategory::cases(),
+            'categoryColors' => FarmSetting::inventoryCategoryColors(),
             'filters' => $request->only(['search', 'category', 'low_stock', 'expiring']),
         ]);
     }
@@ -98,6 +100,11 @@ class InventoryController extends Controller
 
         return view('web.inventory.show', [
             'item' => $inventory,
+            'recentTransactions' => $inventory->transactions()
+                ->with('recorder')
+                ->latest()
+                ->limit(5)
+                ->get(),
         ]);
     }
 
@@ -183,14 +190,19 @@ class InventoryController extends Controller
             return $redirect;
         }
 
+        $direction = $request->string('direction')->toString() === 'asc' ? 'asc' : 'desc';
+
         $transactions = $inventory->transactions()
             ->with('recorder')
-            ->latest()
-            ->paginate($this->perPage($request, 30));
+            ->orderBy('created_at', $direction)
+            ->orderBy('id', $direction)
+            ->paginate($this->perPage($request, 30))
+            ->withQueryString();
 
         return view('web.inventory.transactions', [
             'item' => $inventory,
             'transactions' => $transactions,
+            'direction' => $direction,
         ]);
     }
 }

@@ -35,18 +35,46 @@ class PoultryHouseTest extends TestCase
             ->getJson('/api/poultry-houses')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.name', 'Visible House');
+            ->assertJsonPath('data.0.name', 'Visible House')
+            ->assertJsonStructure([
+                'data' => [
+                    '*' => ['id', 'name', 'capacity', 'image_url', 'status', 'display_status'],
+                ],
+                'house_summary' => ['total', 'occupied', 'empty', 'maintenance'],
+            ]);
 
         $this->actingAs($manager, 'sanctum')
             ->getJson('/api/poultry-houses?archived=only')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.name', 'Old House');
+            ->assertJsonPath('data.0.name', 'Old House')
+            ->assertJsonMissingPath('house_summary');
 
         $this->actingAs($manager, 'sanctum')
             ->getJson('/api/poultry-houses?archived=include')
             ->assertOk()
             ->assertJsonCount(2, 'data');
+    }
+
+    public function test_api_supports_web_parity_view_filters(): void
+    {
+        $manager = User::factory()->manager()->create();
+        PoultryHouse::factory()->create(['name' => 'Empty House', 'status' => 'active']);
+        PoultryHouse::factory()->create(['name' => 'Service House', 'status' => 'maintenance']);
+
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/poultry-houses?view=maintenance')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Service House')
+            ->assertJsonPath('data.0.display_status', 'maintenance');
+
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/poultry-houses?view=empty')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Empty House')
+            ->assertJsonPath('data.0.display_status', 'empty');
     }
 
     public function test_manager_and_secretary_can_create_house(): void

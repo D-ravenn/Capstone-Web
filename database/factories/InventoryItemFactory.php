@@ -16,13 +16,25 @@ class InventoryItemFactory extends Factory
      */
     public function definition(): array
     {
+        $stock = fake()->numberBetween(50, 500);
+
         return [
             'name' => fake()->unique()->words(2, true),
             'category' => fake()->randomElement(InventoryCategory::cases()),
             'unit' => fake()->randomElement(['kg', 'sacks', 'bottles', 'liters', 'pcs']),
-            'current_stock' => fake()->numberBetween(50, 500),
+            'current_stock' => $stock,
+            'recorded_stock' => $stock,
             'reorder_level' => 20,
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterMaking(function (InventoryItem $item) {
+            if ($item->recorded_stock < $item->current_stock) {
+                $item->recorded_stock = $item->current_stock;
+            }
+        });
     }
 
     public function feed(): static
@@ -53,6 +65,7 @@ class InventoryItemFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'current_stock' => 5,
+            'recorded_stock' => 20,
             'reorder_level' => 20,
         ]);
     }

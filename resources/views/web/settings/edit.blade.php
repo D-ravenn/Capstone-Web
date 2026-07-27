@@ -129,6 +129,58 @@
 
         <section class="settings-card">
             <div class="settings-card__header">
+                <h2>Inventory category colors</h2>
+                <p>Pill colors shown for Feeds, Medicines, and Supplies in inventory tables (web and mobile).</p>
+            </div>
+
+            <div class="form-row settings-category-colors">
+                @foreach ([
+                    'inventory_category_color_feed' => 'Feeds',
+                    'inventory_category_color_medicine' => 'Medicines',
+                    'inventory_category_color_supply' => 'Supplies',
+                ] as $colorKey => $colorLabel)
+                    @php
+                        $hex = old($colorKey, $settings[$colorKey] ?? '#0F172A');
+                        $text = \App\Models\FarmSetting::contrastingTextColor($hex);
+                    @endphp
+                    <div class="form-group">
+                        <label for="{{ $colorKey }}">{{ $colorLabel }}</label>
+                        <div class="settings-color-field">
+                            <input
+                                id="{{ $colorKey }}_picker"
+                                type="color"
+                                class="settings-color-picker"
+                                value="{{ $hex }}"
+                                data-color-sync="{{ $colorKey }}"
+                                @disabled(! $canEdit)
+                                aria-label="{{ $colorLabel }} color picker"
+                            >
+                            <input
+                                id="{{ $colorKey }}"
+                                type="text"
+                                name="{{ $colorKey }}"
+                                class="form-control settings-color-hex"
+                                value="{{ $hex }}"
+                                pattern="^#[0-9A-Fa-f]{6}$"
+                                maxlength="7"
+                                placeholder="#0F172A"
+                                data-color-hex="{{ $colorKey }}"
+                                @disabled(! $canEdit)
+                                required
+                            >
+                            <span
+                                class="badge badge-category settings-color-preview"
+                                data-color-preview="{{ $colorKey }}"
+                                style="background: {{ $hex }}; color: {{ $text }};"
+                            >{{ $colorLabel }}</span>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+        <section class="settings-card">
+            <div class="settings-card__header">
                 <h2>Notification preferences</h2>
                 <p>Choose which operational alerts the system should prepare. Delivery rules can be expanded later.</p>
             </div>
@@ -253,6 +305,44 @@
     } else {
         setState(false);
     }
+
+    const contrastText = (hex) => {
+        const raw = String(hex || '').replace('#', '');
+        if (raw.length !== 6) return '#FFFFFF';
+        const r = parseInt(raw.slice(0, 2), 16);
+        const g = parseInt(raw.slice(2, 4), 16);
+        const b = parseInt(raw.slice(4, 6), 16);
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return luminance > 0.55 ? '#111827' : '#FFFFFF';
+    };
+
+    const syncPreview = (key, hex) => {
+        const preview = form.querySelector(`[data-color-preview="${key}"]`);
+        if (!preview || !/^#[0-9A-Fa-f]{6}$/.test(hex)) return;
+        preview.style.background = hex;
+        preview.style.color = contrastText(hex);
+    };
+
+    form.querySelectorAll('[data-color-sync]').forEach((picker) => {
+        const key = picker.getAttribute('data-color-sync');
+        const hexInput = form.querySelector(`[data-color-hex="${key}"]`);
+        if (!hexInput) return;
+
+        picker.addEventListener('input', () => {
+            hexInput.value = String(picker.value || '').toUpperCase();
+            syncPreview(key, hexInput.value);
+            refresh();
+        });
+
+        hexInput.addEventListener('input', () => {
+            const value = String(hexInput.value || '').trim();
+            if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
+                picker.value = value;
+                syncPreview(key, value.toUpperCase());
+            }
+            refresh();
+        });
+    });
 })();
 </script>
 @endpush

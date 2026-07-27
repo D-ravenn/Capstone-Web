@@ -64,9 +64,8 @@
                         <th>Name</th>
                         <th>Category</th>
                         <th>Stock</th>
-                        <th>Reorder / Critical</th>
                         <th>Expiry</th>
-                        <th></th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -81,13 +80,29 @@
                                     <span class="badge badge-warning">Low</span>
                                 @endif
                             </td>
-                            <td>{{ ucfirst($item->category->value) }}</td>
-                            <td>{{ number_format($item->current_stock, 2) }} {{ $item->unit }}</td>
+                            @php
+                                $categoryBg = $categoryColors[$item->category->value] ?? '#0F172A';
+                                $categoryFg = \App\Models\FarmSetting::contrastingTextColor($categoryBg);
+                            @endphp
                             <td>
-                                {{ number_format($item->reorder_level, 2) }}
-                                @if ($item->critical_level !== null)
-                                    / {{ number_format($item->critical_level, 2) }}
-                                @endif
+                                <span class="badge badge-category" style="background: {{ $categoryBg }}; color: {{ $categoryFg }};">
+                                    {{ $item->category->label() }}
+                                </span>
+                            </td>
+                            <td>
+                                @php
+                                    $formatStock = static function (float $value): string {
+                                        if (fmod($value, 1.0) === 0.0) {
+                                            return number_format($value, 0);
+                                        }
+
+                                        return rtrim(rtrim(number_format($value, 2), '0'), '.');
+                                    };
+                                @endphp
+                                {{ $formatStock((float) $item->current_stock) }}
+                                /
+                                {{ $formatStock((float) $item->recorded_stock) }}
+                                {{ $item->unit }}
                             </td>
                             <td>
                                 @if ($item->expires_at)
@@ -102,14 +117,16 @@
                             </td>
                             <td>
                                 <div class="table-actions">
-                                    <a href="{{ route('web.inventory.show', $item) }}" class="btn btn-outline btn-sm">View</a>
+                                    <a href="{{ route('web.inventory.show', $item) }}#stock-in" class="btn btn-outline btn-sm">Stock In</a>
+                                    <a href="{{ route('web.inventory.show', $item) }}#stock-out" class="btn btn-outline btn-sm">Stock Out</a>
+                                    <a href="{{ route('web.inventory.transactions', $item) }}" class="btn btn-outline btn-sm">History</a>
                                     <a href="{{ route('web.inventory.edit', $item) }}" class="btn btn-outline btn-sm">Edit</a>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <x-table.empty
-                            :colspan="7"
+                            :colspan="6"
                             title="No inventory items found"
                             message="Add feed, medicine, or supply items to start tracking stock levels."
                         >

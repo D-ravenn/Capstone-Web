@@ -16,6 +16,27 @@ class StoreMortalityRecordRequest extends FormRequest
     }
 
     /**
+     * Mobile clients historically upload multipart files as `images[]`.
+     * Normalize that alias into the canonical `photos` field before validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $photos = $this->files->get('photos');
+        if (! empty($photos)) {
+            return;
+        }
+
+        $images = $this->files->get('images');
+        if (empty($images)) {
+            return;
+        }
+
+        $this->files->set('photos', $images);
+        // Request::allFiles() caches converted uploads; clear so validation sees photos.
+        $this->convertedFiles = null;
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -42,9 +63,8 @@ class StoreMortalityRecordRequest extends FormRequest
      */
     public function photoFiles(): array
     {
-        return array_values(array_merge(
+        return array_values(array_filter(
             $this->file('photos', []) ?: [],
-            $this->file('images', []) ?: [],
         ));
     }
 

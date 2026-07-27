@@ -21,7 +21,18 @@ class InventoryTest extends TestCase
             $this->actingAs($user, 'sanctum')
                 ->getJson('/api/inventory-items')
                 ->assertOk()
-                ->assertJsonCount(3, 'data');
+                ->assertJsonCount(3, 'data')
+                ->assertJsonStructure([
+                    'data' => [
+                        '*' => [
+                            'id',
+                            'name',
+                            'category',
+                            'category_color',
+                            'category_text_color',
+                        ],
+                    ],
+                ]);
         }
     }
 
@@ -75,14 +86,18 @@ class InventoryTest extends TestCase
     public function test_stock_in_increases_stock_and_records_transaction(): void
     {
         $manager = User::factory()->manager()->create();
-        $item = InventoryItem::factory()->create(['current_stock' => 100]);
+        $item = InventoryItem::factory()->create([
+            'current_stock' => 100,
+            'recorded_stock' => 100,
+        ]);
 
         $this->actingAs($manager, 'sanctum')
             ->postJson("/api/inventory-items/{$item->id}/stock-in", [
                 'quantity' => 50,
                 'remarks' => 'Delivery from supplier',
             ])->assertOk()
-            ->assertJsonPath('item.current_stock', 150);
+            ->assertJsonPath('item.current_stock', 150)
+            ->assertJsonPath('item.recorded_stock', 150);
 
         $this->assertDatabaseHas('inventory_transactions', [
             'inventory_item_id' => $item->id,
@@ -92,16 +107,20 @@ class InventoryTest extends TestCase
         ]);
     }
 
-    public function test_stock_out_decreases_stock(): void
+    public function test_stock_out_decreases_current_but_keeps_recorded_stock(): void
     {
         $manager = User::factory()->manager()->create();
-        $item = InventoryItem::factory()->create(['current_stock' => 100]);
+        $item = InventoryItem::factory()->create([
+            'current_stock' => 100,
+            'recorded_stock' => 100,
+        ]);
 
         $this->actingAs($manager, 'sanctum')
             ->postJson("/api/inventory-items/{$item->id}/stock-out", [
                 'quantity' => 30,
             ])->assertOk()
-            ->assertJsonPath('item.current_stock', 70);
+            ->assertJsonPath('item.current_stock', 70)
+            ->assertJsonPath('item.recorded_stock', 100);
     }
 
     public function test_stock_out_cannot_exceed_available_stock(): void
@@ -194,5 +213,24 @@ class InventoryTest extends TestCase
 
         $this->assertSame('stock_out', $response->json('data.0.type'));
         $this->assertSame(60.0, (float) $response->json('data.0.stock_after'));
+    }
+
+    public function test_transaction_history_can_sort_oldest_first(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $item = InventoryItem::factory()->create(['current_stock' => 0]);
+
+        $this->actingAs($manager, 'sanctum')
+            ->postJson("/api/inventory-items/{$item->id}/stock-in", ['quantity' => 100]);
+        $this->actingAs($manager, 'sanctum')
+            ->postJson("/api/inventory-items/{$item->id}/stock-out", ['quantity' => 40]);
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson("/api/inventory-items/{$item->id}/transactions?direction=asc")
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->assertSame('stock_in', $response->json('data.0.type'));
+        $this->assertSame(100.0, (float) $response->json('data.0.stock_after'));
     }
 }

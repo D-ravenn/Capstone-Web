@@ -68,7 +68,17 @@ class SettingsController extends Controller
             ...collect(FarmSetting::notificationToggleFields())->mapWithKeys(
                 fn (array $field) => [$field['key'] => ['required', Rule::in(['0', '1'])]]
             )->all(),
+            ...collect(array_keys(FarmSetting::inventoryCategoryColorDefaults()))->mapWithKeys(
+                fn (string $key) => [$key => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/']]
+            )->all(),
         ]);
+
+        foreach (array_keys(FarmSetting::inventoryCategoryColorDefaults()) as $colorKey) {
+            if (isset($validated[$colorKey])) {
+                $validated[$colorKey] = FarmSetting::normalizeHexColor($validated[$colorKey])
+                    ?? FarmSetting::inventoryCategoryColorDefaults()[$colorKey];
+            }
+        }
 
         if ($request->hasFile('farm_logo')) {
             $path = $request->file('farm_logo')->store('farm', 'public');

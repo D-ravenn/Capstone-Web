@@ -14,7 +14,7 @@ class DemoWeightRecordsSeeder extends Seeder
         $context = new DemoContext();
         $pricing = app(WeightPricingService::class);
         $pricing->ensureDefaults();
-        foreach (PoultryBatch::query()->where('batch_code', 'like', 'DEMO-G-%')->get() as $index => $batch) {
+        foreach (PoultryBatch::query()->where('batch_code', 'like', 'G-%')->get() as $index => $batch) {
             $staff = $batch->flockmen()->first();
             if (! $staff) continue;
             $week = 0;
@@ -23,7 +23,7 @@ class DemoWeightRecordsSeeder extends Seeder
                 $batch->weightRecords()->create([
                     'record_date' => $date->toDateString(), 'avg_weight_kg' => $weight,
                     'birds_weighed' => 40, 'estimated_total_kg' => round($weight * $batch->current_population, 2),
-                    'weight_category' => $pricing->categoryLabel($weight), 'remarks' => 'Weekly deterministic demo sample.',
+                    'weight_category' => $pricing->categoryLabel($weight), 'remarks' => 'Weekly sample weighing.',
                     'recorded_by' => $staff->id, 'created_at' => $date->copy()->setTime(9, 15), 'updated_at' => $date->copy()->setTime(9, 15),
                 ]);
                 $week++;

@@ -362,7 +362,7 @@ table.data td {
 }
 
 table.data tbody tr:nth-child(even) td {
-    background: #fafbfa;
+    background: #e8ebe9;
 }
 
 table.data tbody tr:hover td {

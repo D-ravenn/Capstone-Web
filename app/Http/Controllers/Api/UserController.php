@@ -40,9 +40,7 @@ class UserController extends Controller
             ->when($request->filled('role'), fn ($query) => $query->where('role', $request->string('role')))
             ->when($request->filled('status'), fn ($query) => $query->where('is_active', $request->string('status')->toString() === 'active'))
             ->orderBy('name')
-            ->paginate(
-    $request->integer('per_page', 20)
-);
+            ->paginate($this->perPage($request, 15));
 
         return UserResource::collection($users);
     }

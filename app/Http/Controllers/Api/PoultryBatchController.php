@@ -45,7 +45,7 @@ class PoultryBatchController extends Controller
                     ->orWhere('supplier', 'like', "%{$search}%"));
             })
             ->orderByDesc('arrival_date')
-            ->paginate(20);
+            ->paginate($this->perPage($request, 15));
 
         return PoultryBatchResource::collection($batches);
     }
@@ -202,7 +202,7 @@ class PoultryBatchController extends Controller
                 fn ($query) => $query->where('status', $request->string('status')),
                 fn ($query) => $query->growing())
             ->orderByDesc('arrival_date')
-            ->paginate(20);
+            ->paginate($this->perPage($request, 15));
 
         return PoultryBatchResource::collection($batches);
     }

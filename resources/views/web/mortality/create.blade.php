@@ -72,7 +72,7 @@
 
 
 
-    <x-form.section title="Upload mortality photos" description="Optional supporting evidence. JPG, PNG, or WebP up to 2 MB each. Maximum {{ $maxPhotos }} images.">
+    <x-form.section title="Upload mortality photos" description="At least one photo is required. JPG, PNG, or WebP up to 2 MB each. Maximum {{ $maxPhotos }} images.">
 
         <div class="mortality-upload" data-mortality-upload data-max-files="{{ $maxPhotos }}">
 

@@ -145,6 +145,28 @@ class PoultryHouseService
         return $house->refresh();
     }
 
+    /**
+     * Active (non-archived) house counts by operational display status.
+     *
+     * @return array{total: int, occupied: int, empty: int, maintenance: int}
+     */
+    public function summaryStats(): array
+    {
+        $houses = PoultryHouse::query()
+            ->notArchived()
+            ->with([
+                'batches' => fn ($q) => $q->where('status', BatchStatus::Growing)->latest('arrival_date'),
+            ])
+            ->get();
+
+        return [
+            'total' => $houses->count(),
+            'occupied' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'occupied')->count(),
+            'empty' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'empty')->count(),
+            'maintenance' => $houses->filter(fn (PoultryHouse $house) => $house->displayStatus() === 'maintenance')->count(),
+        ];
+    }
+
     private function storeImage(UploadedFile $image): string
     {
         return $image->store('poultry-houses', 'public');

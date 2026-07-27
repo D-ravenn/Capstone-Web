@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'category',
     'unit',
     'current_stock',
+    'recorded_stock',
     'reorder_level',
     'critical_level',
     'expires_at',
@@ -32,6 +33,7 @@ class InventoryItem extends Model
         return [
             'category' => InventoryCategory::class,
             'current_stock' => 'float',
+            'recorded_stock' => 'float',
             'reorder_level' => 'float',
             'critical_level' => 'float',
             'expires_at' => 'date',

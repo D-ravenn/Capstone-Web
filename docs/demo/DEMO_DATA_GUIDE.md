@@ -2,9 +2,24 @@
 
 Deterministic demo dataset for local/testing demonstrations, screenshots, web/mobile smoke tests, and capstone walkthroughs.
 
-## Purpose
+## Web + mobile: one shared dataset
 
-Populate every major Riamel module with believable farm operations data:
+Web admin and the Flutter app **do not have separate demo databases**.
+
+1. Seed once on Laravel (`DemoDataSeeder`).
+2. Point mobile `API_BASE_URL` at that same Laravel host.
+3. Log in with demo accounts (`manager@riameldemo.test` / `Password123!`).
+
+Both clients read/write the same MySQL records through the REST API. Offline mobile sync is an outbox for field records (feed / medicine / mortality / observations) — when online, lists and dashboards load from the same API the web uses.
+
+Quick refresh (local only):
+
+```powershell
+php artisan demo:refresh --force
+php artisan storage:link
+```
+
+
 
 - users and role assignments
 - poultry houses and batches

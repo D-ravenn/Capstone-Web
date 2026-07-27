@@ -32,7 +32,7 @@ class ApprovalRequestController extends Controller
             ->when($request->filled('status'),
                 fn ($query) => $query->where('status', $request->string('status')))
             ->latest()
-            ->paginate(20);
+            ->paginate($this->perPage($request, 15));
 
         return ApprovalRequestResource::collection($requests);
     }
