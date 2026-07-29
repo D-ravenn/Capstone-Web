@@ -1507,4 +1507,154 @@ select:not(.riamel-select__native) {
     z-index: 1;
 }
 
+/* —— Disease / health screening —— */
+.disease-table-thumb {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border, #dfe6df);
+    background: #f5f7f5;
+}
+
+.disease-upload__preview {
+    max-width: 280px;
+}
+
+.disease-upload__preview .mortality-gallery__thumb img {
+    height: 180px;
+}
+
+.disease-result__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: stretch;
+    margin-bottom: 1rem;
+}
+
+.disease-result__section-title {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.disease-result__thumb {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--border, #dfe6df);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f5f7f5;
+    cursor: zoom-in;
+}
+
+.disease-result__thumb img {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    background: #f5f7f5;
+}
+
+.disease-result__meta {
+    margin: 0.75rem 0 0;
+    font-size: 0.85rem;
+}
+
+.disease-result__facts {
+    margin: 0;
+    display: grid;
+    gap: 0.85rem;
+}
+
+.disease-result__fact {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.disease-result__fact dt {
+    margin: 0;
+    color: var(--text-secondary, #5f6b5f);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.disease-result__fact dd {
+    margin: 0;
+}
+
+.disease-result__label {
+    font-size: 0.95rem;
+}
+
+.disease-result__confidence-value {
+    display: inline-block;
+    margin-bottom: 0.35rem;
+    font-weight: 700;
+}
+
+.disease-result__notes {
+    margin: 1rem 0 0;
+    padding: 0.85rem 1rem;
+    background: #f8fbf8;
+    border: 1px solid var(--border, #dfe6df);
+    border-radius: 10px;
+    line-height: 1.5;
+}
+
+.disease-result__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1.25rem;
+}
+
+.disease-meter {
+    height: 8px;
+    background: #e8eee8;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.disease-meter__fill {
+    height: 100%;
+    background: #64748b;
+    border-radius: inherit;
+}
+
+.disease-meter__fill--primary {
+    background: var(--color-primary, #2e7d32);
+}
+
+.disease-prob-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.85rem;
+}
+
+.disease-prob-list__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.92rem;
+}
+
+@media (max-width: 900px) {
+    .disease-result__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .disease-result__fact {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+    }
+}
 
