@@ -1,0 +1,2 @@
+# Place poultry_disease_model.keras here after training.
+# Without a model file, the FastAPI service uses a deterministic mock classifier.
