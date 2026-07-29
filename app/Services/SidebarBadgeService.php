@@ -17,7 +17,7 @@ class SidebarBadgeService
     private const CHECKED_IN_VISITORS_CACHE_KEY = 'sidebar.badges.checked_in_visitors';
 
     /**
-     * @return array{notifications: int, inventory: int, feed: int, medicine: int, mortality: int, observations: int, visitors: int, batches: int, users: int}
+     * @return array{notifications: int, inventory: int, feed: int, medicine: int, mortality: int, disease: int, observations: int, visitors: int, batches: int, users: int}
      */
     public function unreadCountsFor(User $user): array
     {
@@ -30,6 +30,7 @@ class SidebarBadgeService
                 'feed' => 0,
                 'medicine' => 0,
                 'mortality' => 0,
+                'disease' => 0,
                 'observations' => 0,
                 'visitors' => 0,
                 'batches' => 0,

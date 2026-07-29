@@ -41,6 +41,7 @@
             'label' => 'Monitoring',
             'items' => [
                 ['route' => 'web.observations.index', 'label' => 'Environmental Monitoring', 'match' => 'web.observations.*', 'icon' => 'environment', 'badge' => 'observations'],
+                ['route' => 'web.disease-detection.index', 'label' => 'Health Screening', 'match' => 'web.disease-detection.*', 'icon' => 'health', 'badge' => 'disease'],
             ],
         ],
         [

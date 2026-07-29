@@ -31,6 +31,7 @@
                 'approval' => route('web.users.index'),
                 'batch_reminder' => route('web.poultry-batches.index'),
                 'mortality', 'mortality_alert', 'mortality_spike', 'ai_advisory' => route('web.mortality.index'),
+                'disease', 'disease_screening_alert' => route('web.disease-detection.index'),
                 'feed', 'missing_feed' => route('web.feed-records.index'),
                 'medicine', 'missing_medicine' => route('web.medicine-records.index'),
                 'observation', 'missing_environmental', 'environmental_alert' => route('web.observations.index'),

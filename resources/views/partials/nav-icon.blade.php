@@ -17,6 +17,9 @@
     @case('environment')
         <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-4 12.7V18h8v-3.3A7 7 0 0012 2z"/><path d="M9 20h6"/></svg>
         @break
+    @case('health')
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9-9a5 5 0 019-4 5 5 0 019 4c-2 4.5-9 9-9 9z"/></svg>
+        @break
     @case('visitor')
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg>
         @break
