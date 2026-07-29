@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\ApprovalRequestController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DashboardLayoutController;
+use App\Http\Controllers\Web\DiseaseDetectionController;
 use App\Http\Controllers\Web\FeedRecordController;
 use App\Http\Controllers\Web\FinanceController;
 use App\Http\Controllers\Web\GlobalSearchController;
@@ -123,6 +124,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/observations', [ObservationController::class, 'index'])->name('web.observations.index');
     Route::get('/observations/create', [ObservationController::class, 'create'])->name('web.observations.create');
     Route::post('/observations', [ObservationController::class, 'store'])->name('web.observations.store');
+
+    // AI-assisted health screening (advisory only)
+    Route::get('/disease-detection', [DiseaseDetectionController::class, 'index'])->name('web.disease-detection.index');
+    Route::get('/disease-detection/create', [DiseaseDetectionController::class, 'create'])->name('web.disease-detection.create');
+    Route::post('/disease-detection', [DiseaseDetectionController::class, 'store'])->name('web.disease-detection.store');
+    Route::get('/disease-detection/{disease_detection}', [DiseaseDetectionController::class, 'show'])->name('web.disease-detection.show');
+    Route::post('/disease-detection/{disease_detection}/retry', [DiseaseDetectionController::class, 'retry'])->name('web.disease-detection.retry');
 
     // Visitors
     Route::get('/visitors', [VisitorController::class, 'index'])->name('web.visitors.index');

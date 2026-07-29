@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ApprovalRequestController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DiseaseDetectionController;
 use App\Http\Controllers\Api\GlobalSearchController;
 use App\Http\Controllers\Api\FarmObservationController;
 use App\Http\Controllers\Api\FeedRecordController;
@@ -46,6 +47,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/medicine-items', [InventoryItemController::class, 'medicineItems']);
     Route::get('/mortality-records', [MortalityRecordController::class, 'index']);
     Route::get('/farm-observations', [FarmObservationController::class, 'index']);
+    Route::get('/disease-detections', [DiseaseDetectionController::class, 'index']);
+    Route::get('/disease-detections/{disease_detection}', [DiseaseDetectionController::class, 'show']);
 
     // Notifications: every authenticated user.
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
@@ -68,6 +71,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('/mortality-records/{mortality_record}/photos', [MortalityImageController::class, 'store']);
         Route::delete('/mortality-records/{mortality_record}/photos/{photo}', [MortalityImageController::class, 'destroy']);
         Route::post('/farm-observations', [FarmObservationController::class, 'store']);
+        Route::post('/disease-detections', [DiseaseDetectionController::class, 'store']);
+        Route::post('/disease-detections/{disease_detection}/retry', [DiseaseDetectionController::class, 'retry']);
     });
 
     // User management: managers and secretaries can view and register users.
