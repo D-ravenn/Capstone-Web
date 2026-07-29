@@ -215,10 +215,11 @@ AI is **advisory only**. Never replaces farm personnel. Never diagnoses diseases
 - Generate operational recommendations
 - Identify risk indicators
 - Summarize trends
+- Image-based health **screening** (possible disease indication + confidence score), always labeled advisory and ending with “Consult a veterinarian for confirmation”
 
 ### Prohibited
-- Disease diagnosis
-- Veterinary / treatment recommendations
+- Disease **diagnosis** (stating a bird “has” a disease as fact)
+- Veterinary / treatment recommendations (naming medicines or treatment plans)
 - Autonomous decision making
 - Automated treatment
 - Predicting exact mortality outcomes

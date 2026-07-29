@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'disease_detection' => [
+        'url' => env('DISEASE_DETECTION_URL', 'http://127.0.0.1:8600'),
+        'min_confidence_alert' => (int) env('DISEASE_DETECTION_ALERT_THRESHOLD', 70),
+    ],
+
 ];
