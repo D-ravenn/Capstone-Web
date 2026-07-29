@@ -16,6 +16,7 @@ enum NotificationType: string
     case HarvestAge = 'harvest_age';
     case MortalityAlert = 'mortality_alert';
     case MortalitySpike = 'mortality_spike';
+    case DiseaseScreeningAlert = 'disease_screening_alert';
     case EnvironmentalAlert = 'environmental_alert';
     case VisitorCheckIn = 'visitor_check_in';
     case VisitorOverstay = 'visitor_overstay';
@@ -37,6 +38,7 @@ enum NotificationType: string
             self::HarvestAge => 'Harvest Age',
             self::MortalityAlert => 'Mortality Alert',
             self::MortalitySpike => 'Mortality Spike',
+            self::DiseaseScreeningAlert => 'Health Screening Alert',
             self::EnvironmentalAlert => 'Environmental Alert',
             self::VisitorCheckIn => 'Visitor Check-In',
             self::VisitorOverstay => 'Visitor Overstay',
@@ -52,6 +54,7 @@ enum NotificationType: string
             self::LowStock, self::CriticalStock, self::ExpiringInventory => 'inventory',
             self::BatchReminder, self::MissingFeed, self::MissingMedicine, self::MissingEnvironmental, self::HarvestAge => 'batch',
             self::MortalityAlert, self::MortalitySpike => 'mortality',
+            self::DiseaseScreeningAlert => 'health',
             self::EnvironmentalAlert => 'environment',
             self::VisitorCheckIn, self::VisitorOverstay, self::VisitorSanitation => 'visitor',
             self::System => 'system',
@@ -69,6 +72,7 @@ enum NotificationType: string
             self::MissingFeed => 'feed',
             self::MissingMedicine => 'medicine',
             self::MortalityAlert, self::MortalitySpike => 'mortality',
+            self::DiseaseScreeningAlert => 'disease',
             self::MissingEnvironmental, self::EnvironmentalAlert => 'observations',
             self::VisitorCheckIn, self::VisitorOverstay, self::VisitorSanitation => 'visitors',
             self::BatchReminder, self::HarvestAge => 'batches',

@@ -35,6 +35,7 @@ class NotificationController extends Controller
                     'feed' => ['missing_feed'],
                     'medicine' => ['missing_medicine'],
                     'mortality' => ['mortality_alert', 'mortality_spike'],
+                    'disease' => ['disease_screening_alert'],
                     'observations' => ['missing_environmental', 'environmental_alert'],
                     'visitors' => ['visitor_check_in', 'visitor_overstay', 'visitor_sanitation'],
                     'batches' => ['batch_reminder', 'harvest_age'],
