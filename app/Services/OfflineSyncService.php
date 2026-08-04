@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use App\Enums\InventoryCategory;
+use App\Exceptions\IdempotencyConflictException;
 use App\Http\Resources\MortalityRecordResource;
-use App\Models\FarmObservation;
 use App\Models\InventoryItem;
 use App\Models\MortalityRecord;
 use App\Models\OfflineSyncLog;
 use App\Models\PoultryBatch;
 use App\Models\User;
+use App\Support\ClientUuidIdempotency;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -22,7 +23,7 @@ class OfflineSyncService
         private readonly MortalityImageService $mortalityImages,
         private readonly FeedRecordService $feedRecords,
         private readonly MedicineRecordService $medicineRecords,
-        private readonly NotificationService $notifications,
+        private readonly FarmObservationService $farmObservations,
     ) {}
 
     /**
@@ -37,12 +38,20 @@ class OfflineSyncService
 
         foreach ($records as $index => $record) {
             try {
+                $clientUuid = ClientUuidIdempotency::normalizeUuid(
+                    $record['client_uuid'] ?? $record['payload']['client_uuid'] ?? null,
+                );
+
                 $results[] = match ($record['type']) {
-                    'mortality' => $this->pushMortality($user, $record['payload']),
-                    'mortality_photos' => $this->pushMortalityPhotos($user, $record['payload']),
-                    'feed' => $this->pushFeed($user, $record['payload']),
-                    'medicine' => $this->pushMedicine($user, $record['payload']),
-                    'observation' => $this->pushObservation($user, $record['payload']),
+                    'mortality' => $this->pushMortality($user, $record['payload'], $clientUuid),
+                    'mortality_photos' => throw ValidationException::withMessages([
+                        'type' => [
+                            'The mortality_photos sync type is deprecated. Include photos with the mortality record push.',
+                        ],
+                    ]),
+                    'feed' => $this->pushFeed($user, $record['payload'], $clientUuid),
+                    'medicine' => $this->pushMedicine($user, $record['payload'], $clientUuid),
+                    'observation' => $this->pushObservation($user, $record['payload'], $clientUuid),
                     default => throw ValidationException::withMessages([
                         "records.{$index}.type" => ['Unsupported sync record type for durable write.'],
                     ]),
@@ -54,6 +63,14 @@ class OfflineSyncService
                     'type' => $record['type'],
                     'messages' => $e->errors(),
                 ];
+            } catch (IdempotencyConflictException $e) {
+                $errors[] = [
+                    'index' => $index,
+                    'type' => $record['type'],
+                    'messages' => [
+                        'client_uuid' => [$e->getMessage()],
+                    ],
+                ];
             }
         }
 
@@ -64,7 +81,7 @@ class OfflineSyncService
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function pushFeed(User $user, array $payload): array
+    private function pushFeed(User $user, array $payload, ?string $clientUuid): array
     {
         $validated = Validator::make($payload, [
             'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
@@ -72,6 +89,7 @@ class OfflineSyncService
             'quantity' => ['required', 'numeric', 'gt:0'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
             'remarks' => ['nullable', 'string', 'max:500'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
         ])->validate();
 
         $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
@@ -95,11 +113,14 @@ class OfflineSyncService
             ]);
         }
 
-        $record = $this->feedRecords->create($validated, $user);
+        $validated['client_uuid'] = $clientUuid ?? ClientUuidIdempotency::normalizeUuid($validated['client_uuid'] ?? null);
+        $result = $this->feedRecords->create($validated, $user);
 
         return [
             'type' => 'feed',
-            'feed_record_id' => $record->id,
+            'feed_record_id' => $result->record->id,
+            'client_uuid' => $result->record->client_uuid,
+            'replayed' => $result->replayed,
         ];
     }
 
@@ -107,7 +128,7 @@ class OfflineSyncService
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function pushMedicine(User $user, array $payload): array
+    private function pushMedicine(User $user, array $payload, ?string $clientUuid): array
     {
         $validated = Validator::make($payload, [
             'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
@@ -117,6 +138,7 @@ class OfflineSyncService
             'purpose' => ['required', 'string', 'max:255'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
             'remarks' => ['nullable', 'string', 'max:500'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
         ])->validate();
 
         $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
@@ -140,11 +162,14 @@ class OfflineSyncService
             ]);
         }
 
-        $record = $this->medicineRecords->create($validated, $user);
+        $validated['client_uuid'] = $clientUuid ?? ClientUuidIdempotency::normalizeUuid($validated['client_uuid'] ?? null);
+        $result = $this->medicineRecords->create($validated, $user);
 
         return [
             'type' => 'medicine',
-            'medicine_record_id' => $record->id,
+            'medicine_record_id' => $result->record->id,
+            'client_uuid' => $result->record->client_uuid,
+            'replayed' => $result->replayed,
         ];
     }
 
@@ -152,7 +177,7 @@ class OfflineSyncService
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function pushObservation(User $user, array $payload): array
+    private function pushObservation(User $user, array $payload, ?string $clientUuid): array
     {
         $validated = Validator::make($payload, [
             'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
@@ -162,6 +187,7 @@ class OfflineSyncService
             'humidity' => ['nullable', 'numeric', 'between:0,100'],
             'remarks' => ['nullable', 'string', 'max:500'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
         ])->validate();
 
         $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
@@ -178,18 +204,14 @@ class OfflineSyncService
             ]);
         }
 
-        $observation = FarmObservation::create([
-            ...$validated,
-            'recorded_by' => $user->id,
-        ]);
-
-        $this->notifications->notifyEnvironmentalObservation(
-            $observation->load('batch.house'),
-        );
+        $validated['client_uuid'] = $clientUuid ?? ClientUuidIdempotency::normalizeUuid($validated['client_uuid'] ?? null);
+        $result = $this->farmObservations->create($validated, $user);
 
         return [
             'type' => 'observation',
-            'farm_observation_id' => $observation->id,
+            'farm_observation_id' => $result->record->id,
+            'client_uuid' => $result->record->client_uuid,
+            'replayed' => $result->replayed,
         ];
     }
 
@@ -197,7 +219,7 @@ class OfflineSyncService
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function pushMortality(User $user, array $payload): array
+    private function pushMortality(User $user, array $payload, ?string $clientUuid): array
     {
         $validated = Validator::make($payload, [
             'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
@@ -205,6 +227,7 @@ class OfflineSyncService
             'cause' => ['required', 'string', 'max:255'],
             'record_date' => ['required', 'date'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
             'photos' => ['required', 'array', 'min:1', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
             'photos.*.filename' => ['required_with:photos', 'string', 'max:255'],
             'photos.*.mime_type' => ['required_with:photos', 'string', 'in:image/jpeg,image/jpg,image/png,image/webp'],
@@ -219,15 +242,45 @@ class OfflineSyncService
             ]);
         }
 
+        $resolvedUuid = $clientUuid ?? ClientUuidIdempotency::normalizeUuid($validated['client_uuid'] ?? null);
+
+        // Identical replay: skip photo decode/re-upload and population side effects.
+        if ($resolvedUuid !== null) {
+            $existing = ClientUuidIdempotency::findOwned(MortalityRecord::class, $user->id, $resolvedUuid);
+            if ($existing instanceof MortalityRecord) {
+                $result = $this->mortalityRecords->record(
+                    [
+                        'poultry_batch_id' => $validated['poultry_batch_id'],
+                        'death_count' => $validated['death_count'],
+                        'cause' => $validated['cause'],
+                        'description' => $validated['description'] ?? null,
+                        'record_date' => $validated['record_date'],
+                        'client_uuid' => $resolvedUuid,
+                    ],
+                    $user,
+                    [],
+                );
+
+                return [
+                    'type' => 'mortality',
+                    'mortality_record_id' => $result->record->id,
+                    'client_uuid' => $result->record->client_uuid,
+                    'replayed' => $result->replayed,
+                    'record' => MortalityRecordResource::make($result->record)->resolve(),
+                ];
+            }
+        }
+
         $photoFiles = $this->decodePhotoUploads($validated['photos'] ?? []);
 
-        $record = $this->mortalityRecords->record(
+        $result = $this->mortalityRecords->record(
             [
                 'poultry_batch_id' => $validated['poultry_batch_id'],
                 'death_count' => $validated['death_count'],
                 'cause' => $validated['cause'],
                 'description' => $validated['description'] ?? null,
                 'record_date' => $validated['record_date'],
+                'client_uuid' => $resolvedUuid,
             ],
             $user,
             $photoFiles,
@@ -235,50 +288,10 @@ class OfflineSyncService
 
         return [
             'type' => 'mortality',
-            'mortality_record_id' => $record->id,
-            'record' => MortalityRecordResource::make($record)->resolve(),
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return array<string, mixed>
-     */
-    private function pushMortalityPhotos(User $user, array $payload): array
-    {
-        $validated = Validator::make($payload, [
-            'mortality_record_id' => ['required', 'integer', 'exists:mortality_records,id'],
-            'photos' => ['required', 'array', 'min:1', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
-            'photos.*.filename' => ['required', 'string', 'max:255'],
-            'photos.*.mime_type' => ['required', 'string', 'in:image/jpeg,image/jpg,image/png,image/webp'],
-            'photos.*.data' => ['required', 'string'],
-        ])->validate();
-
-        $record = MortalityRecord::query()
-            ->with('batch')
-            ->findOrFail($validated['mortality_record_id']);
-
-        if ($user->isFlockman() && (! $record->batch || ! $user->canAccessBatch($record->batch))) {
-            throw ValidationException::withMessages([
-                'mortality_record_id' => ['You are not assigned to the poultry house for this batch.'],
-            ]);
-        }
-
-        $images = $this->mortalityImages->storeMany(
-            $record,
-            $this->decodePhotoUploads($validated['photos']),
-            $user,
-        );
-
-        return [
-            'type' => 'mortality_photos',
-            'mortality_record_id' => $record->id,
-            'photo_count' => $images->count(),
-            'photos' => $images->map(fn ($image) => [
-                'id' => $image->id,
-                'url' => $image->url(),
-                'original_name' => $image->original_name,
-            ])->values()->all(),
+            'mortality_record_id' => $result->record->id,
+            'client_uuid' => $result->record->client_uuid,
+            'replayed' => $result->replayed,
+            'record' => MortalityRecordResource::make($result->record)->resolve(),
         ];
     }
 

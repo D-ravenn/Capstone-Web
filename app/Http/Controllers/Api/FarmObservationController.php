@@ -6,12 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\FarmObservation\StoreFarmObservationRequest;
 use App\Http\Resources\FarmObservationResource;
 use App\Models\FarmObservation;
+use App\Services\FarmObservationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class FarmObservationController extends Controller
 {
+    public function __construct(
+        private readonly FarmObservationService $farmObservationService,
+    ) {}
+
     /**
      * List farm observations. Managers and secretaries see everything;
      * flockmen only see observations for their assigned batches.
@@ -46,21 +51,16 @@ class FarmObservationController extends Controller
      */
     public function store(StoreFarmObservationRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-
-        $observation = FarmObservation::create([
-            ...$validated,
-            'recorded_by' => $request->user()->id,
-        ]);
-
-        app(\App\Services\NotificationService::class)
-            ->notifyEnvironmentalObservation($observation->load('batch.house'));
+        $result = $this->farmObservationService->create(
+            $request->validated(),
+            $request->user(),
+        );
 
         return response()->json([
-            'message' => 'Farm observation recorded.',
-            'observation' => new FarmObservationResource(
-                $observation->load(['batch.house', 'recorder']),
-            ),
-        ], 201);
+            'message' => $result->replayed
+                ? 'Farm observation already recorded.'
+                : 'Farm observation recorded.',
+            'observation' => new FarmObservationResource($result->record),
+        ], $result->replayed ? 200 : 201);
     }
 }

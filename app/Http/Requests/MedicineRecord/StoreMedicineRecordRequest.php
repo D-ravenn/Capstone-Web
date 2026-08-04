@@ -28,6 +28,7 @@ class StoreMedicineRecordRequest extends FormRequest
             'purpose' => ['required', 'string', 'max:255'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
             'remarks' => ['nullable', 'string', 'max:500'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
         ];
     }
 

@@ -150,6 +150,8 @@ class VisitorController extends Controller
             'time_out' => $request->input('time_out', now()->format('H:i')),
         ]);
 
+        $this->notificationService->resolveVisitorOverstayAlerts($visitor->id);
+
         $this->auditLog->log(AuditAction::Update, $request->user(), $visitor, [
             'action' => 'check_out',
         ], $request);

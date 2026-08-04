@@ -26,6 +26,7 @@ class StoreFarmObservationRequest extends FormRequest
             'humidity' => ['nullable', 'numeric', 'between:0,100'],
             'remarks' => ['nullable', 'string', 'max:500'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
         ];
     }
 

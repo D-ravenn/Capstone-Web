@@ -24,6 +24,7 @@ use App\Services\MortalityImageService;
     'description',
     'record_date',
     'recorded_by',
+    'client_uuid',
 ])]
 class MortalityRecord extends Model
 {

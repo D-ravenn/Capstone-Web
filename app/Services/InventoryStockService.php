@@ -35,13 +35,17 @@ class InventoryStockService
             $item->recorded_stock = round($item->recorded_stock + $quantity, 2);
             $item->save();
 
-            return $this->createTransaction(
+            $transaction = $this->createTransaction(
                 $item,
                 InventoryTransactionType::StockIn,
                 $quantity,
                 $user,
                 $remarks,
             );
+
+            $this->notificationService->refreshInventoryStockAlerts($item->fresh());
+
+            return $transaction;
         });
     }
 

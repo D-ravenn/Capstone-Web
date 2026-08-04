@@ -56,6 +56,8 @@ class ApprovalRequestController extends Controller
             'type' => $approvalRequest->type->value,
         ], $request);
 
+        $this->notificationService->resolveApprovalRequestAlerts($approvalRequest);
+
         if ($approvalRequest->requester) {
             $this->notificationService->notify(
                 $approvalRequest->requester,
@@ -100,6 +102,8 @@ class ApprovalRequestController extends Controller
         $this->auditLog->log(AuditAction::Reject, $request->user(), $approvalRequest, [
             'type' => $approvalRequest->type->value,
         ], $request);
+
+        $this->notificationService->resolveApprovalRequestAlerts($approvalRequest);
 
         if ($approvalRequest->requester) {
             $this->notificationService->notify(

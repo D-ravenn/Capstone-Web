@@ -17,6 +17,7 @@ class MedicineRecordResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
             'quantity' => $this->quantity,
             'dosage' => $this->dosage,
             'purpose' => $this->purpose,

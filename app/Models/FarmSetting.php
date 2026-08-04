@@ -40,7 +40,10 @@ class FarmSetting extends Model
             'system_description' => 'Operational poultry farm management for Riamel Poultry Farm.',
             'default_harvest_age_days' => '35',
             'default_pagination_size' => '30',
-            'timezone' => 'Asia/Manila',
+            // Tests use config app timezone so alert "today" matches record_date factories.
+            'timezone' => app()->environment('testing')
+                ? (string) config('app.timezone', 'UTC')
+                : 'Asia/Manila',
             'date_format' => 'F j, Y',
             'notify_manager_high_mortality' => '1',
             'notify_secretary_low_inventory' => '1',
@@ -255,5 +258,20 @@ class FarmSetting extends Model
     public static function harvestAgeDays(): int
     {
         return (int) static::getValue('harvest_age_days', 35);
+    }
+
+    /**
+     * Authoritative farm timezone for operational alert windows (missing feed "today", overstay, etc.).
+     */
+    public static function timezone(): string
+    {
+        $tz = (string) static::getValue('timezone', config('app.timezone', 'UTC'));
+
+        return $tz !== '' ? $tz : (string) config('app.timezone', 'UTC');
+    }
+
+    public static function now(): \Illuminate\Support\Carbon
+    {
+        return now(static::timezone());
     }
 }

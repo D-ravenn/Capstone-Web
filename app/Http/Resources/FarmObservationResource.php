@@ -17,6 +17,7 @@ class FarmObservationResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
             'observation' => $this->observation,
             'environmental_conditions' => $this->environmental_conditions,
             'temperature' => $this->temperature,

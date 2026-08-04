@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
 use App\Http\Controllers\Web\Concerns\ResolvesPageSize;
 use App\Models\AppNotification;
-use App\Services\NotificationService;
 use App\Services\SidebarBadgeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +17,6 @@ class NotificationController extends Controller
     use ResolvesPageSize;
 
     public function __construct(
-        private readonly NotificationService $notificationService,
         private readonly SidebarBadgeService $sidebarBadgeService,
     ) {}
 
@@ -27,8 +25,6 @@ class NotificationController extends Controller
         if ($redirect = $this->blockFlockman($request)) {
             return $redirect;
         }
-
-        $this->notificationService->syncOperationalAlerts();
 
         $status = $request->string('status')->toString() ?: 'active';
         $priority = $request->string('priority')->toString();

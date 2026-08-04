@@ -194,35 +194,24 @@ class MortalityController extends Controller
 
         try {
 
-            $record = $this->mortalityService->record(
-
+            $result = $this->mortalityService->record(
                 $request->validated(),
-
                 $request->user(),
-
                 $request->photoFiles(),
-
             );
-
+            $record = $result->record;
         } catch (ValidationException $e) {
-
             throw $e;
-
         } catch (Throwable $e) {
-
             return back()->withInput()->with('error', $e->getMessage());
-
         }
 
-
-
-        $this->notificationService->notifyMortalityRecorded($record->load('batch'));
-
-
+        if (! $result->replayed) {
+            $this->notificationService->notifyMortalityRecorded($record->load('batch'));
+        }
 
         return redirect()->route('web.mortality.show', $record)
-
-            ->with('success', 'Mortality recorded.');
+            ->with('success', $result->replayed ? 'Mortality already recorded.' : 'Mortality recorded.');
 
     }
 

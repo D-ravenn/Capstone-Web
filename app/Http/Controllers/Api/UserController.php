@@ -73,7 +73,7 @@ class UserController extends Controller
             $this->poultryHouseService->syncAssignedHouses($user, $houseIds);
 
             if (! $isManager) {
-                ApprovalRequest::create([
+                $approval = ApprovalRequest::create([
                     'type' => ApprovalType::UserRegistration,
                     'status' => ApprovalStatus::Pending,
                     'requested_by' => $actor->id,
@@ -92,7 +92,9 @@ class UserController extends Controller
                     data: [
                         'approval_type' => 'user_registration',
                         'user_id' => $user->id,
+                        'approval_request_id' => $approval->id,
                     ],
+                    dedupeKey: 'approval-request-'.$approval->id,
                 );
             }
 

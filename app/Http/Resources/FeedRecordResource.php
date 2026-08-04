@@ -17,6 +17,7 @@ class FeedRecordResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
             'quantity' => $this->quantity,
             'record_date' => $this->record_date->toDateString(),
             'remarks' => $this->remarks,

@@ -12,6 +12,7 @@ use App\Http\Requests\PoultryBatch\UpdatePoultryBatchRequest;
 use App\Models\PoultryBatch;
 use App\Models\PoultryHouse;
 use App\Services\AuditLogService;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class PoultryBatchController extends Controller
 
     public function __construct(
         private readonly AuditLogService $auditLog,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function index(Request $request): View|RedirectResponse
@@ -220,6 +222,7 @@ class PoultryBatchController extends Controller
         }
 
         $poultryBatch->update(['status' => BatchStatus::Closed]);
+        $this->notificationService->resolveBatchLifecycleAlerts($poultryBatch->id);
 
         $this->auditLog->log(AuditAction::CloseBatch, $request->user(), $poultryBatch, [], $request);
 

@@ -11,6 +11,7 @@ use App\Http\Requests\Weight\StoreWeightRecordRequest;
 use App\Models\FinancialTransaction;
 use App\Models\PoultryBatch;
 use App\Models\WeightRecord;
+use App\Services\NotificationService;
 use App\Services\WeightPricingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class WeightRecordController extends Controller
 
     public function __construct(
         private readonly WeightPricingService $weightPricing,
+        private readonly NotificationService $notificationService,
     ) {}
 
     public function create(Request $request, PoultryBatch $poultryBatch): View|RedirectResponse
@@ -134,6 +136,8 @@ class WeightRecordController extends Controller
             'poultry_batch_id' => $poultryBatch->id,
             'recorded_by' => $request->user()->id,
         ]);
+
+        $this->notificationService->resolveBatchLifecycleAlerts($poultryBatch->id);
 
         return redirect()->route('web.poultry-batches.show', $poultryBatch)
             ->with('success', 'Batch harvested and Vitarich revenue recorded.');

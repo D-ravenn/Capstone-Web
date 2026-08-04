@@ -24,7 +24,6 @@ use Illuminate\Support\Collection;
 class DashboardService
 {
     public function __construct(
-        private readonly NotificationService $notificationService,
         private readonly FinanceService $financeService,
         private readonly WeightAnalyticsService $weightAnalytics,
     ) {}
@@ -34,9 +33,6 @@ class DashboardService
      */
     public function summary(User $user, array $filters = []): array
     {
-        FarmSetting::ensureDefaults();
-        $this->notificationService->syncOperationalAlerts();
-
         $month = $filters['month'] ?? null;
         $houseId = isset($filters['house_id']) ? (int) $filters['house_id'] : null;
         $batchId = isset($filters['batch_id']) ? (int) $filters['batch_id'] : null;

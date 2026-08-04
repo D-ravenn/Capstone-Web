@@ -51,6 +51,7 @@ class StoreMortalityRecordRequest extends FormRequest
             'cause' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'record_date' => ['required', 'date', 'before_or_equal:today'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
             'photos' => ['required', 'array', 'min:1', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],
             'photos.*' => $photoRules,
             'images' => ['nullable', 'array', 'max:'.MortalityImageService::MAX_IMAGES_PER_RECORD],

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'record_date',
     'remarks',
     'recorded_by',
+    'client_uuid',
 ])]
 class FeedRecord extends Model
 {

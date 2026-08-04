@@ -23,6 +23,7 @@ class MortalityRecordResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
             'death_count' => $this->death_count,
             'deaths_am' => $this->deaths_am,
             'deaths_pm' => $this->deaths_pm,

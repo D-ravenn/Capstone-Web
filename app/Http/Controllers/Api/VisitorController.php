@@ -7,6 +7,7 @@ use App\Http\Requests\Visitor\CheckOutVisitorRequest;
 use App\Http\Requests\Visitor\StoreVisitorRequest;
 use App\Http\Resources\VisitorResource;
 use App\Models\Visitor;
+use App\Services\NotificationService;
 use App\Services\VisitorSignatureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,9 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class VisitorController extends Controller
 {
+    public function __construct(
+        private readonly NotificationService $notificationService,
+    ) {}
     public function index(Request $request): AnonymousResourceCollection
     {
         $visitors = Visitor::query()
@@ -77,6 +81,8 @@ class VisitorController extends Controller
             'time_out' => $request->input('time_out', now()->format('H:i')),
         ]);
 
+        $this->notificationService->resolveVisitorOverstayAlerts($visitor->id);
+
         return response()->json([
             'message' => 'Visitor checked out.',
             'visitor' => new VisitorResource($visitor->fresh('registrar')),
@@ -131,6 +137,8 @@ class VisitorController extends Controller
 
         $visitor->update(['time_out' => now()->format('H:i')]);
         $visitor->refresh();
+
+        $this->notificationService->resolveVisitorOverstayAlerts($visitor->id);
 
         return response()->json([
             'message' => 'Visitor checked out via QR.',

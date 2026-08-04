@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AppNotificationResource;
 use App\Models\AppNotification;
-use App\Services\NotificationService;
 use App\Services\SidebarBadgeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,14 +13,11 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class NotificationController extends Controller
 {
     public function __construct(
-        private readonly NotificationService $notificationService,
         private readonly SidebarBadgeService $sidebarBadgeService,
     ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $this->notificationService->syncOperationalAlerts();
-
         $notifications = AppNotification::query()
             ->with(['poultryHouse', 'poultryBatch'])
             ->where('user_id', $request->user()->id)
@@ -55,8 +51,6 @@ class NotificationController extends Controller
 
     public function unreadCount(Request $request): JsonResponse
     {
-        $this->notificationService->syncOperationalAlerts();
-
         $count = AppNotification::query()
             ->where('user_id', $request->user()->id)
             ->unread()
@@ -70,8 +64,6 @@ class NotificationController extends Controller
      */
     public function badges(Request $request): JsonResponse
     {
-        $this->notificationService->syncOperationalAlerts();
-
         $counts = $this->sidebarBadgeService->unreadCountsFor($request->user());
 
         return response()->json([

@@ -48,14 +48,16 @@ class FeedRecordController extends Controller
      */
     public function store(StoreFeedRecordRequest $request): JsonResponse
     {
-        $record = $this->feedRecordService->create(
+        $result = $this->feedRecordService->create(
             $request->validated(),
             $request->user(),
         );
 
         return response()->json([
-            'message' => 'Feed consumption recorded.',
-            'record' => new FeedRecordResource($record->load(['batch.house', 'item', 'recorder'])),
-        ], 201);
+            'message' => $result->replayed
+                ? 'Feed consumption already recorded.'
+                : 'Feed consumption recorded.',
+            'record' => new FeedRecordResource($result->record),
+        ], $result->replayed ? 200 : 201);
     }
 }

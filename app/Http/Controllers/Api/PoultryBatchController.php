@@ -9,6 +9,7 @@ use App\Http\Requests\PoultryBatch\UpdatePoultryBatchRequest;
 use App\Http\Resources\PoultryBatchResource;
 use App\Models\PoultryBatch;
 use App\Models\PoultryHouse;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\DB;
 
 class PoultryBatchController extends Controller
 {
+    public function __construct(
+        private readonly NotificationService $notificationService,
+    ) {}
     /**
      * List batches with optional status/house filters and search.
      * Serves both current batches and batch history.
@@ -160,6 +164,7 @@ class PoultryBatchController extends Controller
         }
 
         $poultryBatch->update($updateData);
+        $this->notificationService->resolveBatchLifecycleAlerts($poultryBatch->id);
 
         return response()->json([
             'message' => 'Batch marked as harvested.',
@@ -179,6 +184,7 @@ class PoultryBatchController extends Controller
         }
 
         $poultryBatch->update(['status' => BatchStatus::Closed]);
+        $this->notificationService->resolveBatchLifecycleAlerts($poultryBatch->id);
 
         return response()->json([
             'message' => 'Batch closed.',

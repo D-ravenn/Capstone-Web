@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'remarks',
     'record_date',
     'recorded_by',
+    'client_uuid',
 ])]
 class FarmObservation extends Model
 {

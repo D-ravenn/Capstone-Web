@@ -98,13 +98,34 @@ class NotificationTest extends TestCase
         $batch->poultryHouse->flockmen()->sync([$flockman->id]);
         $batch->flockmen()->sync([$flockman->id]);
 
-        $this->actingAs($flockman, 'sanctum')
-            ->getJson('/api/notifications')
-            ->assertOk();
+        $this->artisan('riamel:sync-operational-alerts')->assertSuccessful();
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $flockman->id,
             'type' => NotificationType::BatchReminder->value,
+        ]);
+    }
+
+    public function test_notification_list_and_unread_count_are_read_only(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $batch = PoultryBatch::factory()->create();
+        AppNotification::factory()->create(['user_id' => $manager->id]);
+
+        $before = AppNotification::query()->count();
+
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/notifications')
+            ->assertOk();
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/notifications/unread-count')
+            ->assertOk()
+            ->assertJsonPath('unread_count', 1);
+
+        $this->assertSame($before, AppNotification::query()->count());
+        $this->assertDatabaseMissing('notifications', [
+            'type' => NotificationType::MissingFeed->value,
+            'poultry_batch_id' => $batch->id,
         ]);
     }
 

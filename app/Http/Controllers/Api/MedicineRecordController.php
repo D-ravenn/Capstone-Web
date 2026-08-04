@@ -5,18 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MedicineRecord\StoreMedicineRecordRequest;
 use App\Http\Resources\MedicineRecordResource;
-use App\Models\InventoryItem;
 use App\Models\MedicineRecord;
-use App\Services\InventoryStockService;
+use App\Services\MedicineRecordService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 
 class MedicineRecordController extends Controller
 {
     public function __construct(
-        private readonly InventoryStockService $stockService,
+        private readonly MedicineRecordService $medicineRecordService,
     ) {}
 
     /**
@@ -53,27 +51,16 @@ class MedicineRecordController extends Controller
      */
     public function store(StoreMedicineRecordRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-
-        $record = DB::transaction(function () use ($validated, $request) {
-            $record = MedicineRecord::create([
-                ...$validated,
-                'recorded_by' => $request->user()->id,
-            ]);
-
-            $this->stockService->stockOut(
-                InventoryItem::findOrFail($validated['inventory_item_id']),
-                (float) $validated['quantity'],
-                $request->user(),
-                "Medicine record for batch {$record->batch->batch_code}",
-            );
-
-            return $record;
-        });
+        $result = $this->medicineRecordService->create(
+            $request->validated(),
+            $request->user(),
+        );
 
         return response()->json([
-            'message' => 'Medicine administration recorded.',
-            'record' => new MedicineRecordResource($record->load(['batch.house', 'item', 'recorder'])),
-        ], 201);
+            'message' => $result->replayed
+                ? 'Medicine administration already recorded.'
+                : 'Medicine administration recorded.',
+            'record' => new MedicineRecordResource($result->record),
+        ], $result->replayed ? 200 : 201);
     }
 }

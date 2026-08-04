@@ -15,7 +15,9 @@ use App\Models\MortalityRecord;
 use App\Models\PoultryBatch;
 use App\Models\User;
 use App\Models\Visitor;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Throwable;
 
 /**
  * Action-required notifications only (product guidelines).
@@ -43,12 +45,12 @@ class NotificationService
 
         foreach ($users as $user) {
             if ($dedupeKey !== null) {
+                // Active (non-archived) alerts for the same logical condition must not duplicate.
                 $exists = AppNotification::query()
                     ->where('user_id', $user->id)
                     ->where('type', $type)
                     ->whereNull('archived_at')
                     ->where('data->dedupe_key', $dedupeKey)
-                    ->whereDate('created_at', today())
                     ->exists();
 
                 if ($exists) {
@@ -125,19 +127,222 @@ class NotificationService
     }
 
     /**
-     * Run all scheduled / operational alert checks.
+     * Idempotent reconciliation: create due alerts and archive cleared conditions.
+     * Safe to call repeatedly. Not invoked from badge/dashboard/notification GET reads.
+     *
+     * @return bool false when one or more rule groups failed
      */
-    public function syncOperationalAlerts(): void
+    public function syncOperationalAlerts(): bool
     {
         FarmSetting::ensureDefaults();
-        $this->syncInventoryAlerts();
-        $this->syncBatchOperationalAlerts();
-        $this->syncVisitorOverstayAlerts();
+        $ok = true;
+
+        foreach ([
+            fn () => $this->reconcileResolvedConditions(),
+            fn () => $this->syncInventoryAlerts(),
+            fn () => $this->syncBatchOperationalAlerts(),
+            fn () => $this->syncVisitorOverstayAlerts(),
+        ] as $callback) {
+            try {
+                $callback();
+            } catch (Throwable $e) {
+                $ok = false;
+                report($e);
+            }
+        }
+
+        return $ok;
     }
 
     public function syncBatchReminders(): void
     {
         $this->syncOperationalAlerts();
+    }
+
+    /**
+     * Archive active operational alerts that match the query builder callback.
+     *
+     * @param  NotificationType|list<NotificationType>  $types
+     * @param  callable(\Illuminate\Database\Eloquent\Builder): void|null  $constrain
+     */
+    public function archiveActiveAlerts(NotificationType|array $types, ?callable $constrain = null): int
+    {
+        $types = is_array($types) ? $types : [$types];
+
+        $query = AppNotification::query()
+            ->whereNull('archived_at')
+            ->whereIn('type', array_map(
+                fn (NotificationType $type) => $type->value,
+                $types,
+            ));
+
+        if ($constrain !== null) {
+            $constrain($query);
+        }
+
+        $count = 0;
+        $query->orderBy('id')->each(function (AppNotification $notification) use (&$count) {
+            $notification->archive();
+            $count++;
+        });
+
+        return $count;
+    }
+
+    public function resolveInventoryStockAlerts(InventoryItem $item): void
+    {
+        if (! $item->isCriticalStock()) {
+            $this->archiveActiveAlerts(NotificationType::CriticalStock, function ($query) use ($item) {
+                $query->where('data->dedupe_key', 'critical-stock-'.$item->id);
+            });
+        }
+
+        if (! $item->isLowStock()) {
+            $this->archiveActiveAlerts(NotificationType::LowStock, function ($query) use ($item) {
+                $query->where('data->dedupe_key', 'low-stock-'.$item->id);
+            });
+        }
+    }
+
+    public function refreshInventoryStockAlerts(InventoryItem $item): void
+    {
+        $this->resolveInventoryStockAlerts($item);
+        $this->notifyLowStock($item);
+    }
+
+    public function resolveMissingFeedAlerts(int $poultryBatchId, string $recordDate): void
+    {
+        $this->archiveActiveAlerts(
+            [NotificationType::MissingFeed, NotificationType::BatchReminder],
+            function ($query) use ($poultryBatchId, $recordDate) {
+                $query->where('poultry_batch_id', $poultryBatchId)
+                    ->where(function ($inner) use ($poultryBatchId, $recordDate) {
+                        $inner->where('data->dedupe_key', 'missing-feed-'.$poultryBatchId.'-'.$recordDate)
+                            ->orWhere('data->dedupe_key', 'like', 'batch-reminder-'.$poultryBatchId.'-'.$recordDate.'-%');
+                    });
+            },
+        );
+    }
+
+    public function resolveMissingMedicineAlerts(int $poultryBatchId): void
+    {
+        $this->archiveActiveAlerts(NotificationType::MissingMedicine, function ($query) use ($poultryBatchId) {
+            $query->where('poultry_batch_id', $poultryBatchId)
+                ->where('data->dedupe_key', 'like', 'missing-med-'.$poultryBatchId.'-%');
+        });
+    }
+
+    public function resolveMissingEnvironmentalAlerts(int $poultryBatchId, string $recordDate): void
+    {
+        $this->archiveActiveAlerts(NotificationType::MissingEnvironmental, function ($query) use ($poultryBatchId, $recordDate) {
+            $query->where('poultry_batch_id', $poultryBatchId)
+                ->where('data->dedupe_key', 'missing-env-'.$poultryBatchId.'-'.$recordDate);
+        });
+    }
+
+    public function resolveVisitorOverstayAlerts(int $visitorId): void
+    {
+        $this->archiveActiveAlerts(NotificationType::VisitorOverstay, function ($query) use ($visitorId) {
+            $query->where(function ($inner) use ($visitorId) {
+                $inner->where('data->dedupe_key', 'visitor-overstay-'.$visitorId)
+                    ->orWhere('data->visitor_id', $visitorId);
+            });
+        });
+    }
+
+    public function resolveApprovalRequestAlerts(\App\Models\ApprovalRequest $approvalRequest): void
+    {
+        $this->archiveActiveAlerts(NotificationType::ApprovalRequest, function ($query) use ($approvalRequest) {
+            $query->where(function ($inner) use ($approvalRequest) {
+                $inner->where('data->approval_request_id', $approvalRequest->id);
+                if ($approvalRequest->subject_user_id) {
+                    $inner->orWhere('data->user_id', $approvalRequest->subject_user_id);
+                }
+            });
+        });
+    }
+
+    public function resolveBatchLifecycleAlerts(int $poultryBatchId): void
+    {
+        $this->archiveActiveAlerts(
+            [
+                NotificationType::MissingFeed,
+                NotificationType::BatchReminder,
+                NotificationType::MissingMedicine,
+                NotificationType::MissingEnvironmental,
+                NotificationType::HarvestAge,
+            ],
+            function ($query) use ($poultryBatchId) {
+                $query->where(function ($inner) use ($poultryBatchId) {
+                    $inner->where('poultry_batch_id', $poultryBatchId)
+                        ->orWhere('data->dedupe_key', 'harvest-age-'.$poultryBatchId);
+                });
+            },
+        );
+    }
+
+    /**
+     * Fallback: archive alerts whose clear conditions are already true.
+     */
+    public function reconcileResolvedConditions(): void
+    {
+        $today = FarmSetting::now()->toDateString();
+
+        InventoryItem::query()->orderBy('id')->each(function (InventoryItem $item) {
+            $this->resolveInventoryStockAlerts($item);
+        });
+
+        PoultryBatch::query()
+            ->active()
+            ->orderBy('id')
+            ->each(function (PoultryBatch $batch) use ($today) {
+                $hasFeed = FeedRecord::query()
+                    ->where('poultry_batch_id', $batch->id)
+                    ->whereDate('record_date', $today)
+                    ->exists();
+                if ($hasFeed) {
+                    $this->resolveMissingFeedAlerts($batch->id, $today);
+                }
+
+                $hasEnv = FarmObservation::query()
+                    ->where('poultry_batch_id', $batch->id)
+                    ->whereDate('record_date', $today)
+                    ->exists();
+                if ($hasEnv) {
+                    $this->resolveMissingEnvironmentalAlerts($batch->id, $today);
+                }
+
+                if ($batch->ageInDays() >= 3) {
+                    $recentMedicine = MedicineRecord::query()
+                        ->where('poultry_batch_id', $batch->id)
+                        ->whereDate('record_date', '>=', FarmSetting::now()->subDays(3)->toDateString())
+                        ->exists();
+                    if ($recentMedicine) {
+                        $this->resolveMissingMedicineAlerts($batch->id);
+                    }
+                }
+            });
+
+        PoultryBatch::query()
+            ->where('status', '!=', \App\Enums\BatchStatus::Growing)
+            ->orderBy('id')
+            ->each(function (PoultryBatch $batch) {
+                $this->resolveBatchLifecycleAlerts($batch->id);
+            });
+
+        Visitor::query()
+            ->whereNotNull('time_out')
+            ->orderBy('id')
+            ->each(function (Visitor $visitor) {
+                $this->resolveVisitorOverstayAlerts($visitor->id);
+            });
+
+        \App\Models\ApprovalRequest::query()
+            ->where('status', '!=', \App\Enums\ApprovalStatus::Pending->value)
+            ->orderBy('id')
+            ->each(function (\App\Models\ApprovalRequest $approvalRequest) {
+                $this->resolveApprovalRequestAlerts($approvalRequest);
+            });
     }
 
     public function notifyLowStock(InventoryItem $item): void
@@ -298,14 +503,16 @@ class NotificationService
 
     public function syncInventoryAlerts(): void
     {
-        InventoryItem::query()->each(function (InventoryItem $item) {
+        $now = FarmSetting::now()->startOfDay();
+
+        InventoryItem::query()->each(function (InventoryItem $item) use ($now) {
             $this->notifyLowStock($item);
 
             if ($item->expires_at === null) {
                 return;
             }
 
-            $days = now()->startOfDay()->diffInDays($item->expires_at->startOfDay(), false);
+            $days = $now->diffInDays($item->expires_at->copy()->startOfDay(), false);
             foreach ([7, 14, 30] as $window) {
                 if ($days >= 0 && $days <= $window) {
                     $this->notifyManagersAndSecretaries(
@@ -326,13 +533,14 @@ class NotificationService
 
     public function syncBatchOperationalAlerts(): void
     {
-        $today = now()->toDateString();
+        $today = FarmSetting::now()->toDateString();
         $harvestAge = FarmSetting::harvestAgeDays();
+        $medicineSince = FarmSetting::now()->subDays(3)->toDateString();
 
         PoultryBatch::query()
             ->active()
             ->with(['house', 'flockmen'])
-            ->each(function (PoultryBatch $batch) use ($today, $harvestAge) {
+            ->each(function (PoultryBatch $batch) use ($today, $harvestAge, $medicineSince) {
                 $houseId = $batch->poultry_house_id;
                 $houseName = $batch->house?->name ?? 'Unknown house';
 
@@ -370,16 +578,10 @@ class NotificationService
                     }
                 }
 
-                $hasMedicine = MedicineRecord::query()
-                    ->where('poultry_batch_id', $batch->id)
-                    ->whereDate('record_date', $today)
-                    ->exists();
-
-                // Medicine is optional daily; only remind if none in last 3 days for growing batches older than 3 days.
                 if ($batch->ageInDays() >= 3) {
                     $recentMedicine = MedicineRecord::query()
                         ->where('poultry_batch_id', $batch->id)
-                        ->whereDate('record_date', '>=', now()->subDays(3))
+                        ->whereDate('record_date', '>=', $medicineSince)
                         ->exists();
 
                     if (! $recentMedicine) {
@@ -432,13 +634,21 @@ class NotificationService
     public function syncVisitorOverstayAlerts(): void
     {
         $maxHours = FarmSetting::visitorMaxHours();
-        $cutoff = now()->subHours($maxHours)->format('H:i:s');
+        $cutoff = FarmSetting::now()->subHours($maxHours);
 
         Visitor::query()
             ->whereNull('time_out')
-            ->whereDate('visit_date', today())
-            ->whereTime('time_in', '<=', $cutoff)
-            ->each(function (Visitor $visitor) use ($maxHours) {
+            ->orderBy('id')
+            ->each(function (Visitor $visitor) use ($maxHours, $cutoff) {
+                $checkedInAt = Carbon::parse(
+                    $visitor->visit_date->toDateString().' '.$visitor->time_in,
+                    FarmSetting::timezone(),
+                );
+
+                if ($checkedInAt->gt($cutoff)) {
+                    return;
+                }
+
                 $this->notifyManagersAndSecretaries(
                     NotificationType::VisitorOverstay,
                     'Visitor overstay',
@@ -447,7 +657,7 @@ class NotificationService
                     null,
                     null,
                     ['visitor_id' => $visitor->id],
-                    'visitor-overstay-'.$visitor->id.'-'.today()->toDateString(),
+                    'visitor-overstay-'.$visitor->id,
                 );
             });
     }

@@ -61,6 +61,8 @@ class ApprovalRequestController extends Controller
             }
         });
 
+        $this->notificationService->resolveApprovalRequestAlerts($approvalRequest);
+
         if ($approvalRequest->requester) {
             $this->notificationService->notify(
                 $approvalRequest->requester,
@@ -103,6 +105,8 @@ class ApprovalRequestController extends Controller
             'reviewed_at' => now(),
             'remarks' => $validated['remarks'] ?? null,
         ]);
+
+        $this->notificationService->resolveApprovalRequestAlerts($approvalRequest);
 
         if ($approvalRequest->requester) {
             $this->notificationService->notify(

@@ -117,6 +117,8 @@ class SidebarBadgeTest extends TestCase
         ]);
         Visitor::factory()->create(['qr_code' => 'V-API-IN-001']);
 
+        $notificationCountBefore = AppNotification::query()->count();
+
         $response = $this->actingAs($manager, 'sanctum')
             ->getJson('/api/notifications/badges');
 
@@ -127,5 +129,36 @@ class SidebarBadgeTest extends TestCase
             ->assertJsonPath('badges.inventory', 1)
             ->assertJsonPath('badges.visitors', 1)
             ->assertJsonPath('formatted.notifications', '2');
+
+        $this->assertSame($notificationCountBefore, AppNotification::query()->count());
+    }
+
+    public function test_repeated_badge_requests_return_stable_counts_without_creating_alerts(): void
+    {
+        $manager = User::factory()->manager()->create();
+        AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::MortalityAlert,
+        ]);
+        $checkedInAt = now()->subHours(8);
+        Visitor::factory()->create([
+            'qr_code' => 'V-STABLE-001',
+            'visit_date' => $checkedInAt->toDateString(),
+            'time_in' => $checkedInAt->format('H:i:s'),
+        ]);
+
+        $before = AppNotification::query()->count();
+        $first = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/notifications/badges')
+            ->assertOk()
+            ->json();
+        $second = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/notifications/badges')
+            ->assertOk()
+            ->json();
+
+        $this->assertSame($first, $second);
+        $this->assertSame($before, AppNotification::query()->count());
+        $this->assertSame(1, $first['unread_count']);
     }
 }
