@@ -33,6 +33,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('login.submit');
+    Route::post('/dev/quick-login/{role}', [AuthController::class, 'devQuickLogin'])
+        ->whereIn('role', ['manager', 'secretary'])
+        ->middleware('throttle:20,1')
+        ->name('dev.quick-login');
 });
 
 Route::middleware('auth')->group(function () {

@@ -23,6 +23,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Development quick login (web landing / login)
+    |--------------------------------------------------------------------------
+    |
+    | One-click Manager / Secretary sign-in for local development only.
+    | Defaults to enabled when APP_ENV=local. Never enable in production.
+    |
+    */
+    'dev_quick_login' => env('RIAMEL_DEV_QUICK_LOGIN') !== null
+        ? filter_var(env('RIAMEL_DEV_QUICK_LOGIN'), FILTER_VALIDATE_BOOLEAN)
+        : env('APP_ENV') === 'local',
+
+    /*
+    |--------------------------------------------------------------------------
     | Visitor QR
     |--------------------------------------------------------------------------
     */

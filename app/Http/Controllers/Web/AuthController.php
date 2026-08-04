@@ -28,6 +28,44 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    /**
+     * Local-development one-click sign-in for demo Manager / Secretary accounts.
+     * Disabled unless config('riamel.dev_quick_login') is true (default: APP_ENV=local).
+     */
+    public function devQuickLogin(Request $request, string $role): RedirectResponse
+    {
+        abort_unless((bool) config('riamel.dev_quick_login'), 404);
+
+        $email = match ($role) {
+            'manager' => 'manager@riameldemo.test',
+            'secretary' => 'secretary@riameldemo.test',
+            default => null,
+        };
+
+        abort_if($email === null, 404);
+
+        $user = User::query()->where('email', $email)->first();
+
+        if (! $user || ! $user->is_active || $user->isFlockman()) {
+            return redirect()
+                ->route('login')
+                ->withErrors([
+                    'email' => 'Demo '.$role.' account is missing or inactive. Seed demo data first.',
+                ]);
+        }
+
+        Auth::login($user, false);
+        $request->session()->regenerate();
+        $request->session()->put('last_activity', now()->timestamp);
+        $this->auditLog->log(AuditAction::Login, $user, $user, [
+            'dev_quick_login' => true,
+            'role' => $role,
+        ], $request);
+
+        return redirect()->intended(route('dashboard'))
+            ->with('success', 'Welcome back, '.$user->name.' (dev quick login).');
+    }
+
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate($this->loginSecurity->credentialRules());

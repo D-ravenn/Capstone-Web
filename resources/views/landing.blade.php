@@ -30,6 +30,7 @@
             <li><a href="#security">Security</a></li>
         </ul>
         <div class="landing-nav-actions">
+            <x-dev.quick-login variant="compact" />
             <a href="{{ route('login') }}" class="btn-landing btn-landing-primary">Login</a>
             <button class="landing-nav-toggle" aria-label="Toggle menu" aria-expanded="false">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -54,6 +55,7 @@
                     <a href="{{ route('login') }}" class="btn-landing btn-landing-primary">Login to System</a>
                     <a href="#features" class="btn-landing btn-landing-outline">Learn More</a>
                 </div>
+                <x-dev.quick-login variant="hero" />
                 <div class="landing-hero-badges">
                     <span class="hero-badge">Web + Mobile</span>
                     <span class="hero-badge">Offline Sync</span>

@@ -54,6 +54,8 @@
                 <button type="submit" class="btn btn-primary" style="width:100%;">Sign in</button>
             </form>
 
+            <x-dev.quick-login />
+
             <p class="muted" style="margin-top:1.25rem;margin-bottom:0;text-align:center;font-size:0.85rem;">
                 Field personnel access this system through the mobile application.
                 <br><a href="{{ route('home') }}" data-ignore-unsaved>← Back to home</a>

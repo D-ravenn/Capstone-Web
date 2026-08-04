@@ -94,6 +94,65 @@ class WebLoginSecurityTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_dev_quick_login_is_hidden_when_disabled(): void
+    {
+        config(['riamel.dev_quick_login' => false]);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee('Development Quick Login');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('Development Quick Login');
+    }
+
+    public function test_dev_quick_login_returns_not_found_when_disabled(): void
+    {
+        config(['riamel.dev_quick_login' => false]);
+
+        $this->post(route('dev.quick-login', 'manager'))->assertNotFound();
+    }
+
+    public function test_dev_quick_login_signs_in_manager_when_enabled(): void
+    {
+        config(['riamel.dev_quick_login' => true]);
+
+        $manager = User::factory()->manager()->create([
+            'email' => 'manager@riameldemo.test',
+        ]);
+
+        $this->post(route('dev.quick-login', 'manager'))
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($manager);
+    }
+
+    public function test_dev_quick_login_signs_in_secretary_when_enabled(): void
+    {
+        config(['riamel.dev_quick_login' => true]);
+
+        $secretary = User::factory()->secretary()->create([
+            'email' => 'secretary@riameldemo.test',
+        ]);
+
+        $this->post(route('dev.quick-login', 'secretary'))
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($secretary);
+    }
+
+    public function test_login_page_shows_dev_quick_login_when_enabled(): void
+    {
+        config(['riamel.dev_quick_login' => true]);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Development Quick Login')
+            ->assertSee('Manager')
+            ->assertSee('Secretary');
+    }
+
     protected function tearDown(): void
     {
         RateLimiter::clear('login:ip:'.sha1('127.0.0.1'));
