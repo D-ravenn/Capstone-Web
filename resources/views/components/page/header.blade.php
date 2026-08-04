@@ -3,7 +3,7 @@
     'subtitle' => null,
 ])
 
-<div class="page-header page-header--toolbar page-header--stacked">
+<div {{ $attributes->class(['page-header', 'page-header--toolbar', 'page-header--stacked']) }}>
     <div class="page-header__title">
         <h1>{{ $title }}</h1>
         @if ($subtitle)

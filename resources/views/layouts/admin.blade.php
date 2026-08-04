@@ -15,65 +15,143 @@
     <link rel="stylesheet" href="{{ asset('css/riamel-pro-v6.css') }}">
     <link rel="stylesheet" href="{{ asset('css/riamel-modern-v7.css') }}">
     <link rel="stylesheet" href="{{ asset('css/riamel-typography-v1.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/riamel-density-v8.css') }}">
     @stack('styles')
 </head>
 <body>
 @php
+    $navBadges = $navBadges ?? [];
+    $badgeFormatter = app(\App\Services\SidebarBadgeService::class);
+
+    $badgeCountFor = function (?string $key) use ($navBadges): int {
+        return $key ? (int) ($navBadges[$key] ?? 0) : 0;
+    };
+
+    $childActive = function (array $child): bool {
+        return collect(explode('|', $child['match']))->contains(fn ($p) => request()->routeIs($p));
+    };
+
+    $itemActive = function (array $item) use ($childActive): bool {
+        if (! empty($item['children'])) {
+            return collect($item['children'])->contains(fn ($c) => $childActive($c));
+        }
+
+        return collect(explode('|', $item['match']))->contains(fn ($p) => request()->routeIs($p));
+    };
+
+    $itemBadge = function (array $item) use ($badgeCountFor): int {
+        if (! empty($item['children'])) {
+            return collect($item['children'])->sum(fn ($c) => $badgeCountFor($c['badge'] ?? null));
+        }
+
+        return $badgeCountFor($item['badge'] ?? null);
+    };
+
+    $groupHasActive = function (array $group) use ($itemActive): bool {
+        return collect($group['items'])->contains(fn ($item) => $itemActive($item));
+    };
+
     $navGroups = [
         [
+            'key' => 'home',
             'label' => null,
             'items' => [
                 ['route' => 'dashboard', 'label' => 'Dashboard', 'match' => 'dashboard', 'icon' => 'dashboard'],
             ],
         ],
         [
-            'label' => 'Farm Operations',
+            'key' => 'operations',
+            'label' => 'Operations',
             'items' => [
-                ['route' => 'web.poultry-houses.index', 'label' => 'Poultry Houses', 'match' => 'web.poultry-houses.*', 'icon' => 'house'],
-                ['route' => 'web.poultry-batches.index', 'label' => 'Batches', 'match' => 'web.poultry-batches.*', 'icon' => 'batch', 'badge' => 'batches'],
+                [
+                    'id' => 'houses-batches',
+                    'label' => 'Houses & Batches',
+                    'icon' => 'house',
+                    'children' => [
+                        ['route' => 'web.poultry-houses.index', 'label' => 'Poultry Houses', 'match' => 'web.poultry-houses.*', 'icon' => 'house'],
+                        ['route' => 'web.poultry-batches.index', 'label' => 'Batches', 'match' => 'web.poultry-batches.*', 'icon' => 'batch', 'badge' => 'batches'],
+                    ],
+                ],
+                [
+                    'id' => 'daily-records',
+                    'label' => 'Daily Records',
+                    'icon' => 'feed',
+                    'children' => [
+                        ['route' => 'web.feed-records.index', 'label' => 'Feed Records', 'match' => 'web.feed-records.*', 'icon' => 'feed', 'badge' => 'feed'],
+                        ['route' => 'web.medicine-records.index', 'label' => 'Medicine Records', 'match' => 'web.medicine-records.*', 'icon' => 'medicine', 'badge' => 'medicine'],
+                        ['route' => 'web.mortality.index', 'label' => 'Mortality Records', 'match' => 'web.mortality.index|web.mortality.create|web.mortality.show', 'icon' => 'mortality', 'badge' => 'mortality'],
+                    ],
+                ],
                 ['route' => 'web.inventory.index', 'label' => 'Inventory', 'match' => 'web.inventory.*', 'icon' => 'inventory', 'badge' => 'inventory'],
-                ['route' => 'web.feed-records.index', 'label' => 'Feed Records', 'match' => 'web.feed-records.*', 'icon' => 'feed', 'badge' => 'feed'],
-                ['route' => 'web.medicine-records.index', 'label' => 'Medicine Records', 'match' => 'web.medicine-records.*', 'icon' => 'inventory', 'badge' => 'medicine'],
-                ['route' => 'web.mortality.index', 'label' => 'Mortality Records', 'match' => 'web.mortality.index|web.mortality.create|web.mortality.show', 'icon' => 'mortality', 'badge' => 'mortality'],
             ],
         ],
         [
+            'key' => 'monitoring',
             'label' => 'Monitoring',
             'items' => [
-                ['route' => 'web.observations.index', 'label' => 'Environmental Monitoring', 'match' => 'web.observations.*', 'icon' => 'environment', 'badge' => 'observations'],
-                ['route' => 'web.disease-detection.index', 'label' => 'Health Screening', 'match' => 'web.disease-detection.*', 'icon' => 'health', 'badge' => 'disease'],
+                [
+                    'id' => 'monitoring-hub',
+                    'label' => 'Farm Monitoring',
+                    'icon' => 'environment',
+                    'children' => [
+                        ['route' => 'web.observations.index', 'label' => 'Environmental', 'match' => 'web.observations.*', 'icon' => 'environment', 'badge' => 'observations'],
+                        ['route' => 'web.disease-detection.index', 'label' => 'Health Screening', 'match' => 'web.disease-detection.*', 'icon' => 'health', 'badge' => 'disease'],
+                    ],
+                ],
             ],
         ],
         [
+            'key' => 'biosecurity',
             'label' => 'Biosecurity',
             'items' => [
-                ['route' => 'web.visitors.index', 'label' => 'Visitors (QR)', 'match' => 'web.visitors.*', 'icon' => 'visitor', 'badge' => 'visitors'],
+                ['route' => 'web.visitors.index', 'label' => 'Visitors (QR)', 'match' => 'web.visitors.*', 'icon' => 'visitor', 'badge' => 'visitors', 'badge_tone' => 'info'],
             ],
         ],
         [
-            'label' => 'Management',
+            'key' => 'insights',
+            'label' => 'Insights',
             'items' => [
-                ['route' => 'web.reports.index', 'label' => 'Reports', 'match' => 'web.reports.*', 'icon' => 'report'],
-                ['route' => 'web.mortality.analysis-hub', 'label' => 'AI Advisory', 'match' => 'web.mortality.analysis-hub', 'icon' => 'analytics'],
+                [
+                    'id' => 'insights-hub',
+                    'label' => 'Insights',
+                    'icon' => 'analytics',
+                    'children' => [
+                        ['route' => 'web.reports.index', 'label' => 'Reports', 'match' => 'web.reports.*', 'icon' => 'report'],
+                        ['route' => 'web.mortality.analysis-hub', 'label' => 'AI Advisory', 'match' => 'web.mortality.analysis-hub', 'icon' => 'analytics'],
+                        ['route' => 'web.weight-analytics.index', 'label' => 'Weight Analytics', 'match' => 'web.weight-analytics.*', 'icon' => 'analytics'],
+                    ],
+                ],
+                [
+                    'id' => 'finance-hub',
+                    'label' => 'Finance',
+                    'icon' => 'finance',
+                    'children' => [
+                        ['route' => 'web.finance.index', 'label' => 'Revenue & Finance', 'match' => 'web.finance.*', 'icon' => 'finance'],
+                        ['route' => 'web.weight-pricing.index', 'label' => 'Weight Pricing', 'match' => 'web.weight-pricing.*', 'icon' => 'finance'],
+                    ],
+                ],
                 ['route' => 'web.notifications.index', 'label' => 'Notifications', 'match' => 'web.notifications.*', 'icon' => 'bell', 'badge' => 'notifications'],
-                ['route' => 'web.finance.index', 'label' => 'Revenue & Finance', 'match' => 'web.finance.*', 'icon' => 'finance'],
-                ['route' => 'web.weight-analytics.index', 'label' => 'Weight Analytics', 'match' => 'web.weight-analytics.*', 'icon' => 'analytics'],
-                ['route' => 'web.weight-pricing.index', 'label' => 'Weight Pricing', 'match' => 'web.weight-pricing.*', 'icon' => 'finance'],
             ],
         ],
         [
-            'label' => 'Administration',
+            'key' => 'admin',
+            'label' => 'Admin',
             'items' => [
-                ['route' => 'web.users.index', 'label' => 'Users', 'match' => 'web.users.*', 'icon' => 'users', 'badge' => 'users'],
-                ['route' => 'web.settings.edit', 'label' => 'Settings', 'match' => 'web.settings.*', 'icon' => 'settings'],
-                ['route' => 'web.rules-thresholds.edit', 'label' => 'Rules & Thresholds', 'match' => 'web.rules-thresholds.*', 'icon' => 'bell'],
+                [
+                    'id' => 'admin-hub',
+                    'label' => 'Administration',
+                    'icon' => 'settings',
+                    'children' => [
+                        ['route' => 'web.users.index', 'label' => 'Users', 'match' => 'web.users.*', 'icon' => 'users', 'badge' => 'users'],
+                        ['route' => 'web.settings.edit', 'label' => 'Settings', 'match' => 'web.settings.*', 'icon' => 'settings'],
+                        ['route' => 'web.rules-thresholds.edit', 'label' => 'Rules & Thresholds', 'match' => 'web.rules-thresholds.*', 'icon' => 'bell'],
+                    ],
+                ],
             ],
         ],
     ];
 
     $userInitials = collect(explode(' ', auth()->user()->name))->map(fn ($p) => strtoupper(substr($p, 0, 1)))->take(2)->join('');
-    $navBadges = $navBadges ?? [];
-    $badgeFormatter = app(\App\Services\SidebarBadgeService::class);
 @endphp
 
 <div class="app-shell">
@@ -92,39 +170,99 @@
 
         <nav class="sidebar-nav">
             @foreach ($navGroups as $group)
-                <div class="nav-group">
+                @php
+                    $groupActive = $groupHasActive($group);
+                    $groupKey = $group['key'] ?? \Illuminate\Support\Str::slug((string) ($group['label'] ?? 'home'));
+                @endphp
+                <div class="nav-group {{ $groupActive ? 'is-active-group' : '' }}"
+                     data-nav-group-key="{{ $groupKey }}">
                     @if ($group['label'])
                         <span class="nav-group-label">{{ $group['label'] }}</span>
                     @endif
-                    @foreach ($group['items'] as $item)
-                        @php
-                            $patterns = explode('|', $item['match']);
-                            $isActive = collect($patterns)->contains(fn ($p) => request()->routeIs($p));
-                            $badgeKey = $item['badge'] ?? null;
-                            $badgeCount = $badgeKey ? (int) ($navBadges[$badgeKey] ?? 0) : 0;
-                        @endphp
-                        <a href="{{ route($item['route'], $item['query'] ?? []) }}"
-                           class="nav-link {{ $isActive ? 'active' : '' }} {{ $badgeCount > 0 ? 'has-badge' : '' }}"
-                           data-nav-label="{{ $item['label'] }}"
-                           @if($group['label']) data-nav-group="{{ $group['label'] }}" @endif
-                           @if($badgeCount > 0) aria-label="{{ $item['label'] }}, {{ $badgeCount }} pending" @endif>
-                            <span class="nav-icon">@include('partials.nav-icon', ['icon' => $item['icon']])</span>
-                            <span class="nav-label">{{ $item['label'] }}</span>
-                            @if ($badgeCount > 0)
-                                <span class="nav-badge" aria-hidden="true">{{ $badgeFormatter->formatCount($badgeCount) }}</span>
+
+                    <div class="nav-group-body">
+                        @foreach ($group['items'] as $item)
+                            @if (! empty($item['children']))
+                                @php
+                                    $hubOpen = $itemActive($item);
+                                    $hubBadge = $itemBadge($item);
+                                @endphp
+                                <div class="nav-hub {{ $hubOpen ? 'is-open is-active-hub' : '' }}"
+                                     data-nav-hub="{{ $item['id'] }}"
+                                     data-default-open="{{ $hubOpen ? '1' : '0' }}">
+                                    <button type="button"
+                                            class="nav-hub-toggle {{ $hubOpen ? 'is-active' : '' }} {{ $hubBadge > 0 ? 'has-badge' : '' }}"
+                                            aria-expanded="{{ $hubOpen ? 'true' : 'false' }}"
+                                            data-nav-hub-toggle
+                                            title="{{ $item['label'] }}"
+                                            @if($hubBadge > 0) aria-label="{{ $item['label'] }}, {{ $hubBadge }} pending" @endif>
+                                        <span class="nav-icon">@include('partials.nav-icon', ['icon' => $item['icon']])</span>
+                                        <span class="nav-label">{{ $item['label'] }}</span>
+                                        @if ($hubBadge > 0)
+                                            <span class="nav-badge nav-badge--parent nav-badge--attention" aria-hidden="true">{{ $badgeFormatter->formatCount($hubBadge) }}</span>
+                                        @endif
+                                        <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true">
+                                            <path d="M6 9l6 6 6-6"/>
+                                        </svg>
+                                    </button>
+                                    <div class="nav-hub-children" data-nav-hub-body>
+                                        @foreach ($item['children'] as $child)
+                                            @php
+                                                $isActive = $childActive($child);
+                                                $badgeKey = $child['badge'] ?? null;
+                                                $badgeCount = $badgeCountFor($badgeKey);
+                                                $badgeTone = $child['badge_tone'] ?? 'attention';
+                                            @endphp
+                                            <a href="{{ route($child['route'], $child['query'] ?? []) }}"
+                                               class="nav-link nav-link--child {{ $isActive ? 'active' : '' }} {{ $badgeCount > 0 ? 'has-badge' : '' }}"
+                                               data-nav-label="{{ $child['label'] }}"
+                                               data-nav-group="{{ $group['label'] }}"
+                                               title="{{ $child['label'] }}"
+                                               @if($badgeCount > 0) aria-label="{{ $child['label'] }}, {{ $badgeCount }} pending" @endif>
+                                                <span class="nav-icon">@include('partials.nav-icon', ['icon' => $child['icon']])</span>
+                                                <span class="nav-label">{{ $child['label'] }}</span>
+                                                @if ($badgeCount > 0)
+                                                    <span class="nav-badge nav-badge--child nav-badge--{{ $badgeTone }}" aria-hidden="true">{{ $badgeFormatter->formatCount($badgeCount) }}</span>
+                                                @endif
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @else
+                                @php
+                                    $isActive = $itemActive($item);
+                                    $badgeKey = $item['badge'] ?? null;
+                                    $badgeCount = $badgeCountFor($badgeKey);
+                                    $badgeTone = $item['badge_tone'] ?? 'attention';
+                                @endphp
+                                <a href="{{ route($item['route'], $item['query'] ?? []) }}"
+                                   class="nav-link {{ $isActive ? 'active' : '' }} {{ $badgeCount > 0 ? 'has-badge' : '' }}"
+                                   data-nav-label="{{ $item['label'] }}"
+                                   @if($group['label']) data-nav-group="{{ $group['label'] }}" @endif
+                                   title="{{ $item['label'] }}"
+                                   @if($badgeCount > 0) aria-label="{{ $item['label'] }}, {{ $badgeCount }} pending" @endif>
+                                    <span class="nav-icon">@include('partials.nav-icon', ['icon' => $item['icon']])</span>
+                                    <span class="nav-label">{{ $item['label'] }}</span>
+                                    @if ($badgeCount > 0)
+                                        <span class="nav-badge nav-badge--{{ $badgeTone }}" aria-hidden="true">{{ $badgeFormatter->formatCount($badgeCount) }}</span>
+                                    @endif
+                                </a>
                             @endif
-                        </a>
-                    @endforeach
+                        @endforeach
+                    </div>
                 </div>
             @endforeach
         </nav>
     </aside>
 
     <script>
-        /* Apply saved sidebar state before first paint to avoid the expand-then-collapse flash on navigation */
+        /* Apply sidebar width state before first paint (saved preference, or auto-collapse below 1440px) */
         (function () {
             try {
-                if (localStorage.getItem('riamel_sidebar_collapsed') === '1' && !window.matchMedia('(max-width: 768px)').matches) {
+                if (window.matchMedia('(max-width: 768px)').matches) return;
+                var autoCollapse = window.matchMedia('(max-width: 1439px)').matches;
+                var savedCollapse = localStorage.getItem('riamel_sidebar_collapsed') === '1';
+                if (autoCollapse || savedCollapse) {
                     document.getElementById('sidebar').classList.add('is-collapsed');
                 }
             } catch (e) {}

@@ -124,8 +124,8 @@
 
 .entity-card-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 1.35rem;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
 }
 
 .entity-card {
@@ -146,7 +146,7 @@
 
 .entity-card__image {
     position: relative;
-    height: 180px;
+    height: 160px;
     background: #e8f5e9;
     overflow: hidden;
 }
@@ -171,11 +171,11 @@
 .entity-card__status-bar.maintenance { background: #ef6c00; }
 
 .entity-card__body {
-    padding: 1.15rem 1.25rem 1.25rem;
+    padding: 0.9rem 1rem 1rem;
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: 0.45rem;
 }
 
 .entity-card__header {
@@ -187,21 +187,22 @@
 
 .entity-card__header h3 {
     margin: 0;
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     color: var(--primary, #1b5e20);
 }
 
 .entity-card__meta {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     color: var(--text-secondary, #5f6b5f);
     margin: 0;
+    overflow-wrap: anywhere;
 }
 
 .entity-card__stats {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.65rem;
-    margin-top: 0.35rem;
+    gap: 0.5rem;
+    margin-top: 0.15rem;
 }
 
 .entity-card__stat dt {
@@ -215,15 +216,15 @@
 .entity-card__stat dd {
     margin: 0.15rem 0 0;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
 }
 
 .entity-card__actions {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.4rem;
     flex-wrap: wrap;
     margin-top: auto;
-    padding-top: 0.75rem;
+    padding-top: 0.55rem;
     border-top: 1px solid var(--border-light, #ecf0ec);
 }
 

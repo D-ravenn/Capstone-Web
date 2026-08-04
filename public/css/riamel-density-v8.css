@@ -1,0 +1,338 @@
+/**
+ * Riamel Density v8 — centralized visual density tokens
+ * Loaded last so spacing/control sizes stay consistent across layers.
+ * Does not redesign chrome; preserves sidebar behavior and brand colors.
+ */
+
+:root {
+    /* Layout */
+    --density-page-pad-x: 1.5rem;      /* 24px */
+    --density-page-pad-y: 1.25rem;     /* 20px */
+    --density-section-gap: 1.25rem;    /* 20px */
+    --density-component-gap: 0.85rem;  /* ~14px */
+
+    /* Chrome */
+    --density-header-height: 76px;
+    --density-sidebar-width: 268px;
+    --density-sidebar-collapsed: 72px;
+
+    /* Controls */
+    --density-control-height: 46px;
+    --density-control-height-sm: 44px;
+    --density-btn-height: 44px;
+    --density-btn-height-lg: 46px;
+    --density-btn-height-sm: 34px;
+
+    /* Surfaces */
+    --density-card-pad: 1.2rem;        /* ~19px */
+    --density-card-pad-y: 1.1rem;
+    --density-filter-pad: 0.75rem 1rem;
+
+    /* Type rhythm (readable; not micro) */
+    --density-title-size: 1.9375rem;   /* 31px */
+    --density-subtitle-size: 0.9375rem;/* 15px */
+    --density-breadcrumb-size: 0.875rem; /* 14px */
+    --density-label-size: 0.8125rem;   /* 13px */
+
+    /* Tables & media */
+    --density-table-cell-y: 0.58rem;
+    --density-table-cell-x: 0.85rem;
+    --density-entity-media-height: 160px;
+    --density-entity-grid-min: 260px;
+
+    /* Bridge older tokens used across layers */
+    --sidebar-width: var(--density-sidebar-width);
+    --sidebar-collapsed: var(--density-sidebar-collapsed);
+    --space-page: var(--density-page-pad-y);
+    --type-page-title: var(--density-title-size);
+    --type-screen-title: var(--density-title-size);
+}
+
+/* —— Main canvas —— */
+.content,
+.main > .content {
+    padding: var(--density-page-pad-y) var(--density-page-pad-x) 1.5rem;
+}
+
+.page-shell {
+    gap: var(--density-section-gap);
+}
+
+.page-section {
+    gap: var(--density-component-gap);
+}
+
+/* —— Top header —— */
+.topbar {
+    min-height: var(--density-header-height);
+    padding: 0.5rem 1.25rem;
+    box-sizing: border-box;
+}
+
+.global-search-form--topbar .global-search-form__input {
+    min-height: var(--density-control-height-sm);
+}
+
+/* —— Page header rhythm —— */
+.page-header {
+    margin-bottom: 0;
+    gap: 0.65rem;
+}
+
+.page-header--toolbar {
+    gap: 0.65rem 1rem;
+    margin-bottom: 0;
+    padding-bottom: 0.1rem;
+}
+
+.page-header--stacked {
+    gap: 0.35rem;
+}
+
+.page-header h1,
+.page-header__title h1,
+.page-header--stacked > div:first-child h1,
+.overview-header h1,
+.dashboard-page .page-header h1 {
+    font-size: var(--density-title-size);
+    line-height: 1.2;
+    margin: 0;
+}
+
+.page-subtitle,
+.page-header .page-subtitle {
+    font-size: var(--density-subtitle-size);
+    line-height: 1.4;
+    margin: 0.2rem 0 0;
+}
+
+.page-header-meta {
+    min-height: 0;
+    gap: 0.65rem 0.85rem;
+}
+
+.breadcrumbs,
+.page-header-meta .breadcrumbs.breadcrumbs--below-title {
+    font-size: var(--density-breadcrumb-size);
+    margin: 0;
+}
+
+.page-toolbar {
+    gap: 0.5rem;
+}
+
+/* —— Buttons —— */
+.btn,
+.btn-primary,
+.page-toolbar .btn,
+.form-actions .btn,
+.form-actions-bar .btn {
+    min-height: var(--density-btn-height-lg);
+    padding: 0.5rem 1.15rem;
+    font-size: 0.9375rem;
+}
+
+.btn-outline,
+.btn-secondary,
+.btn-ghost {
+    min-height: var(--density-btn-height);
+    padding: 0.45rem 1.05rem;
+}
+
+.btn-sm,
+.table-actions .btn,
+.filters .btn-sm,
+.entity-card__actions .btn {
+    min-height: var(--density-btn-height-sm);
+    padding: 0.3rem 0.7rem;
+    font-size: 0.8125rem;
+}
+
+.filters .btn,
+.page-shell > .filters .btn,
+.page-shell > .card > .filters .btn,
+.list-filter-row .filters .btn {
+    min-height: var(--density-control-height-sm);
+}
+
+/* —— Inputs / selects / labels —— */
+.form-control,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="search"],
+input[type="time"],
+select,
+.toolbar-select,
+.per-page-select select,
+.riamel-select__trigger {
+    min-height: var(--density-control-height);
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+    font-size: 0.9375rem;
+}
+
+.filters .form-control,
+.filters input:not([type="checkbox"]):not([type="radio"]),
+.filters select,
+.list-filter-row .filters .form-control,
+.list-filter-row .filters input:not([type="checkbox"]):not([type="radio"]),
+.list-filter-row .filters select,
+.page-shell > .filters .form-control,
+.page-shell > .card > .filters .form-control,
+.houses-status-filter .toolbar-select,
+.houses-status-filter .riamel-select__trigger,
+.houses-filter-row .per-page-select select,
+.houses-filter-row .per-page-select .riamel-select__trigger,
+.list-filter-row .per-page-select select,
+.list-filter-row .per-page-select .riamel-select__trigger {
+    min-height: var(--density-control-height-sm);
+}
+
+.field-label,
+.filters .field label,
+.form-group > label,
+.field > label {
+    font-size: var(--density-label-size);
+    margin-bottom: 0.25rem;
+}
+
+/* —— Cards —— */
+.card,
+.form-page .card,
+.table-card {
+    padding: var(--density-card-pad-y) var(--density-card-pad);
+}
+
+.card-header {
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.55rem;
+}
+
+.dash-widget__header {
+    padding: 0.75rem 1rem;
+}
+
+.dash-widget__body {
+    padding: 0.85rem 1rem 1rem;
+}
+
+/* —— Filters / pagination toolbars —— */
+.filters,
+.page-shell > .filters,
+.page-shell > .card > .filters {
+    gap: 0.65rem 0.85rem;
+    padding: var(--density-filter-pad);
+    margin-bottom: 0;
+}
+
+.list-filter-row {
+    margin-bottom: 0;
+    gap: 0.75rem;
+    align-items: flex-end;
+}
+
+.list-filter-row .filters,
+.list-filter-row .filters--inline {
+    margin: 0;
+    flex: 1 1 auto;
+}
+
+.houses-filter-row {
+    gap: 0.75rem;
+    margin-bottom: 0;
+    align-items: center;
+}
+
+.houses-summary {
+    gap: 0.45rem;
+    padding: 0.35rem 0.65rem;
+}
+
+.pagination-bar,
+.table-footer,
+.card > .pagination,
+.pagination-wrap {
+    margin-top: 0.85rem;
+    padding-top: 0.65rem;
+}
+
+/* —— Tables —— */
+table.data thead th {
+    padding: 0.55rem var(--density-table-cell-x);
+}
+
+table.data td {
+    padding: var(--density-table-cell-y) var(--density-table-cell-x);
+    vertical-align: middle;
+}
+
+table.data .table-actions .btn {
+    min-height: var(--density-btn-height-sm);
+}
+
+/* —— Poultry house / entity cards —— */
+.entity-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(var(--density-entity-grid-min), 1fr));
+    gap: 1rem;
+}
+
+.entity-card__image {
+    height: var(--density-entity-media-height);
+}
+
+.entity-card__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.entity-card__body {
+    padding: 0.9rem 1rem 1rem;
+    gap: 0.45rem;
+}
+
+.entity-card__header h3 {
+    font-size: 1.05rem;
+    line-height: 1.3;
+}
+
+.entity-card__meta {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.entity-card__stats {
+    gap: 0.5rem;
+    margin-top: 0.15rem;
+}
+
+.entity-card__stat dd {
+    font-size: 0.9rem;
+}
+
+.entity-card__actions {
+    padding-top: 0.55rem;
+    gap: 0.4rem;
+}
+
+@media (max-width: 1100px) {
+    .entity-card-grid {
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .content,
+    .main > .content {
+        padding: 1rem;
+    }
+
+    :root {
+        --density-title-size: 1.75rem;
+        --density-entity-media-height: 150px;
+    }
+}

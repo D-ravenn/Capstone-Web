@@ -18,8 +18,8 @@
 :root {
     --type-display: 2rem;          /* 32 — major KPI only */
     --type-kpi: 1.75rem;           /* 28 — dashboard KPI cards */
-    --type-screen-title: 1.85rem;  /* matches Dashboard Overview */
-    --type-page-title: 1.85rem;    /* all module page titles */
+    --type-screen-title: 1.9375rem; /* ~31px page titles */
+    --type-page-title: 1.9375rem;   /* all module page titles */
     --type-section: 1.125rem;      /* 18 — section headings */
     --type-card-title: 1rem;       /* 16 — card / list titles */
     --type-body: 1rem;             /* 16 — primary body + inputs */
@@ -231,14 +231,12 @@ textarea::placeholder,
     font-size: var(--type-button);
     font-weight: var(--type-weight-semibold);
     line-height: var(--type-leading-label);
-    min-height: 50px;
 }
 
 .btn-outline,
 .btn-secondary,
 .btn-ghost {
     font-size: var(--type-button-sm);
-    min-height: 46px;
 }
 
 .btn-sm,
@@ -246,9 +244,8 @@ textarea::placeholder,
 .filters .btn-sm {
     font-size: var(--type-button-sm);
     font-weight: var(--type-weight-semibold);
-    min-height: 44px;
-    padding-top: 0.45rem;
-    padding-bottom: 0.45rem;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
 }
 
 /* —— Badges / chips / status —— */

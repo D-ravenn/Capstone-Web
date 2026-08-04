@@ -17,17 +17,14 @@
 @endphp
 
 <div class="page-shell">
-    <div class="page-header page-header--toolbar">
-        <div>
-            <h1>Poultry house management</h1>
-        </div>
-        <div class="page-toolbar">
+    <x-page.header title="Poultry house management">
+        <x-slot:actions>
             <a href="{{ route('web.poultry-houses.create') }}" class="btn btn-primary">
                 <x-icon.plus />
                 Add house
             </a>
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-page.header>
 
     <div class="houses-filter-row">
         <div class="houses-status-filter">

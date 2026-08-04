@@ -11,6 +11,9 @@
     @case('feed')
         <svg viewBox="0 0 24 24"><path d="M4 8h16v10a2 2 0 01-2 2H6a2 2 0 01-2-2V8z"/><path d="M8 8V6a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
         @break
+    @case('medicine')
+        <svg viewBox="0 0 24 24"><path d="M9 3h6v4H9z"/><path d="M8 7h8v12a2 2 0 01-2 2h-4a2 2 0 01-2-2V7z"/><path d="M11 11h2M12 10v4"/></svg>
+        @break
     @case('mortality')
         <svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
         @break
