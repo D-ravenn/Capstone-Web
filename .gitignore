@@ -23,7 +23,7 @@
 /vendor
 /ml-service/.venv
 /ml-service/__pycache__
-/ml-service/model/*.keras
+#/ml-service/model/*.keras
 _ide_helper.php
 Homestead.json
 Homestead.yaml
