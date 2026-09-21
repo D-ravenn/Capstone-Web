@@ -104,6 +104,32 @@ class PoultryHouse extends Model
         };
     }
 
+    public function canReceiveBatch(): bool
+    {
+        if ($this->isArchived() || $this->status === HouseStatus::Maintenance) {
+            return false;
+        }
+
+        return $this->activeBatch() === null;
+    }
+
+    public function batchPlacementBlockedReason(): ?string
+    {
+        if ($this->isArchived()) {
+            return 'Archived poultry houses cannot receive new batches.';
+        }
+
+        if ($this->status === HouseStatus::Maintenance) {
+            return 'Maintenance poultry houses cannot receive production batches.';
+        }
+
+        if ($this->activeBatch() !== null) {
+            return 'This poultry house already has an active batch.';
+        }
+
+        return null;
+    }
+
     public function imageUrl(): string
     {
         if ($this->image_path && Storage::disk('public')->exists($this->image_path)) {

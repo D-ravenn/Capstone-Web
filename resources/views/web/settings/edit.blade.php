@@ -4,10 +4,7 @@
 
 @section('content')
 <div class="page-shell">
-    <x-page.header
-        title="Settings"
-        subtitle="Farm profile, system preferences, and account options for daily operations."
-    >
+    <x-page.header title="Settings">
         @if ($canEdit)
             <x-slot:actions>
                 <button
@@ -77,13 +74,16 @@
 
             <div class="form-group">
                 <label for="farm_logo" class="field-label">Farm logo (optional)</label>
-                @if ($logoUrl)
-                    <div class="settings-logo-preview">
-                        <img src="{{ $logoUrl }}" alt="Farm logo preview">
-                    </div>
-                @endif
-                <input id="farm_logo" type="file" name="farm_logo" accept="image/jpeg,image/png,image/webp" class="form-control" @disabled(! $canEdit)>
-                <span class="help-text">JPG, PNG, or WebP up to 2 MB.</span>
+                <p class="field-hint" style="margin:0 0 0.5rem;">Defaults to the official Riamel yellow &amp; green mark. Upload only if you need a different version.</p>
+                @include('web.poultry-houses.partials.photo-upload', [
+                    'inputName' => 'farm_logo',
+                    'inputId' => 'farm_logo',
+                    'previewSrc' => $logoUrl,
+                    'previewAlt' => 'Farm logo preview',
+                    'maxLabel' => 'JPEG, PNG, or WebP. Max 2 MB.',
+                    'ariaLabel' => 'Upload farm logo',
+                    'disabled' => ! $canEdit,
+                ])
             </div>
         </section>
 
@@ -250,6 +250,7 @@
 
 @if ($canEdit)
 @push('scripts')
+<script src="{{ asset('js/image-preview.js') }}" defer></script>
 <script>
 (() => {
     const form = document.querySelector('[data-settings-form]');

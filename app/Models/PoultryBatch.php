@@ -243,6 +243,18 @@ class PoultryBatch extends Model
         return round(($this->mortalityCount() / $this->bird_count) * 100, 2);
     }
 
+    /**
+     * Harvest Recovery = harvested bird count × 0.95 (confirmed farm formula).
+     */
+    public function harvestRecoveryCount(): ?int
+    {
+        if (! $this->birds_harvested) {
+            return null;
+        }
+
+        return (int) round($this->birds_harvested * 0.95);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Query Scopes

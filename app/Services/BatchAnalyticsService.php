@@ -58,11 +58,6 @@ class BatchAnalyticsService
             ->where('category', RevenueCategory::ManureSales->value)
             ->sum('amount');
 
-        $estimatedHarvestRevenue = $batch->estimated_harvest_revenue
-            ?? ($batch->total_harvest_kg && $batch->avg_harvest_weight_kg
-                ? $this->weightPricing->estimateRevenue((float) $batch->total_harvest_kg, (float) $batch->avg_harvest_weight_kg)
-                : null);
-
         $totalExpenses = $this->estimateBatchExpenses($batch);
 
         $healthStatus = $this->healthStatus($batch, $mortalityRate);
@@ -93,10 +88,11 @@ class BatchAnalyticsService
             'medicine_month' => $medicineMonth,
             'medicine_total' => $medicineTotal,
             'medicine_month_pct' => $medicineMonthPct,
-            'vitarich_revenue' => round($vitarichRevenue ?: ($estimatedHarvestRevenue ?? 0), 2),
+            'vitarich_revenue' => round($vitarichRevenue, 2),
             'manure_revenue' => round($manureRevenue, 2),
             'total_expenses' => round($totalExpenses, 2),
-            'estimated_profit' => round(($vitarichRevenue + $manureRevenue ?: ($estimatedHarvestRevenue ?? 0)) - $totalExpenses, 2),
+            'estimated_profit' => round(($vitarichRevenue + $manureRevenue) - $totalExpenses, 2),
+            'harvest_recovery_count' => $batch->harvestRecoveryCount(),
             'weight_trend' => $weightTrend,
             'weight_stats' => $weightStats,
             'harvest_prediction' => $harvestPrediction,

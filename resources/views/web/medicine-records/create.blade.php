@@ -4,12 +4,14 @@
 
 @section('content')
 <div class="page-shell">
-    <x-page.header
-        title="Record medicine"
-        subtitle="Log what was administered after following the farm medication chart. Stock is deducted automatically."
-    />
+    <x-page.header title="Record medicine">
+        <x-slot:actions>
+            <a href="{{ route('web.medicine-records.index') }}" class="btn btn-outline">Cancel</a>
+            <button type="submit" form="medicine-create-form" class="btn btn-primary">Save medicine record</button>
+        </x-slot:actions>
+    </x-page.header>
 
-    <form method="POST" action="{{ route('web.medicine-records.store') }}" class="form-page form-stack" data-loading data-loading-label="Saving record…" data-guard-unsaved>
+    <form id="medicine-create-form" method="POST" action="{{ route('web.medicine-records.store') }}" class="form-page form-stack" data-loading data-loading-label="Saving record…" data-guard-unsaved>
         @csrf
 
         <x-form.section title="Medicine record" class="form-section--full">
@@ -40,11 +42,6 @@
             <x-form.field label="Purpose / time slot" name="purpose" placeholder="e.g. AM slot — Clorox water" :value="old('purpose')" required />
             <x-form.field label="Remarks" name="remarks" type="textarea" placeholder="Optional notes" :value="old('remarks')" />
         </x-form.section>
-
-        <div class="form-actions" style="border-top:none;padding-top:0;">
-            <a href="{{ route('web.medicine-records.index') }}" class="btn btn-outline">Cancel</a>
-            <button type="submit" class="btn btn-primary">Save medicine record</button>
-        </div>
     </form>
 </div>
 @endsection

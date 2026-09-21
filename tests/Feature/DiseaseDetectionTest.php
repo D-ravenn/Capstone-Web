@@ -240,4 +240,170 @@ class DiseaseDetectionTest extends TestCase
             ->assertJsonPath('detection.status', 'completed')
             ->assertJsonPath('detection.predicted_label', 'healthy');
     }
+
+    private function seedScreening(User $uploader, PoultryBatch $batch, string $label = 'healthy'): DiseaseDetection
+    {
+        return DiseaseDetection::query()->create([
+            'poultry_house_id' => $batch->poultry_house_id,
+            'poultry_batch_id' => $batch->id,
+            'uploaded_by' => $uploader->id,
+            'image_path' => 'disease-detections/test.jpg',
+            'original_name' => 'test.jpg',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 100,
+            'status' => DiseaseDetectionStatus::Completed,
+            'predicted_label' => $label,
+            'confidence' => 80,
+            'probabilities' => ['healthy' => 80, 'cocci' => 5, 'ncd' => 5, 'salmo' => 10],
+            'model_version' => 'v1.0-test',
+            'advisory_notes' => 'Test advisory',
+            'disclaimer' => DiseaseDetection::DISCLAIMER,
+        ]);
+    }
+
+    public function test_manager_index_returns_screenings_across_houses(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $batchA = PoultryBatch::factory()->create();
+        $batchB = PoultryBatch::factory()->create();
+        $screeningA = $this->seedScreening($manager, $batchA, 'healthy');
+        $screeningB = $this->seedScreening($manager, $batchB, 'cocci');
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/disease-detections')
+            ->assertOk();
+
+        $ids = collect($response->json('detections'))->pluck('id');
+        $this->assertTrue($ids->contains($screeningA->id));
+        $this->assertTrue($ids->contains($screeningB->id));
+    }
+
+    public function test_secretary_index_returns_screenings_across_houses(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $secretary = User::factory()->secretary()->create();
+        $batchA = PoultryBatch::factory()->create();
+        $batchB = PoultryBatch::factory()->create();
+        $screeningA = $this->seedScreening($manager, $batchA);
+        $screeningB = $this->seedScreening($manager, $batchB);
+
+        $response = $this->actingAs($secretary, 'sanctum')
+            ->getJson('/api/disease-detections')
+            ->assertOk();
+
+        $ids = collect($response->json('detections'))->pluck('id');
+        $this->assertTrue($ids->contains($screeningA->id));
+        $this->assertTrue($ids->contains($screeningB->id));
+    }
+
+    public function test_flockman_index_only_returns_assigned_house_screenings(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $batchA = PoultryBatch::factory()->create();
+        $batchB = PoultryBatch::factory()->create();
+        $flockman = User::factory()->flockman()->create();
+        $batchA->poultryHouse->flockmen()->sync([$flockman->id]);
+
+        $screeningA = $this->seedScreening($manager, $batchA, 'healthy');
+        $screeningB = $this->seedScreening($manager, $batchB, 'cocci');
+
+        $response = $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/disease-detections')
+            ->assertOk();
+
+        $ids = collect($response->json('detections'))->pluck('id');
+        $this->assertTrue($ids->contains($screeningA->id));
+        $this->assertFalse($ids->contains($screeningB->id));
+        $this->assertSame(1, $response->json('meta.total'));
+    }
+
+    public function test_flockman_cannot_bypass_scope_with_batch_or_house_filters(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $batchA = PoultryBatch::factory()->create();
+        $batchB = PoultryBatch::factory()->create();
+        $flockman = User::factory()->flockman()->create();
+        $batchA->poultryHouse->flockmen()->sync([$flockman->id]);
+
+        $this->seedScreening($manager, $batchA);
+        $screeningB = $this->seedScreening($manager, $batchB, 'ncd');
+
+        $byBatch = $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/disease-detections?poultry_batch_id='.$batchB->id)
+            ->assertOk();
+
+        $this->assertSame([], $byBatch->json('detections'));
+        $this->assertSame(0, $byBatch->json('meta.total'));
+
+        $byHouse = $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/disease-detections?poultry_house_id='.$batchB->poultry_house_id)
+            ->assertOk();
+
+        $this->assertSame([], $byHouse->json('detections'));
+        $this->assertFalse(
+            collect($byHouse->json('detections'))->pluck('id')->contains($screeningB->id)
+        );
+    }
+
+    public function test_flockman_with_no_assignments_gets_empty_index(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $batch = PoultryBatch::factory()->create();
+        $flockman = User::factory()->flockman()->create();
+        $this->seedScreening($manager, $batch);
+
+        $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/disease-detections')
+            ->assertOk()
+            ->assertJsonPath('detections', [])
+            ->assertJsonPath('meta.total', 0);
+    }
+
+    public function test_flockman_cannot_show_or_retry_unassigned_screening(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            '*/predict' => Http::response($this->fakePredictResponse('healthy', 88.0), 200),
+        ]);
+
+        $manager = User::factory()->manager()->create();
+        $batchA = PoultryBatch::factory()->create();
+        $batchB = PoultryBatch::factory()->create();
+        $flockman = User::factory()->flockman()->create();
+        $batchA->poultryHouse->flockmen()->sync([$flockman->id]);
+
+        $allowed = $this->seedScreening($manager, $batchA);
+        $denied = $this->seedScreening($manager, $batchB, 'cocci');
+
+        $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/disease-detections/'.$allowed->id)
+            ->assertOk()
+            ->assertJsonPath('detection.id', $allowed->id);
+
+        $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/disease-detections/'.$denied->id)
+            ->assertForbidden();
+
+        $this->actingAs($flockman, 'sanctum')
+            ->postJson('/api/disease-detections/'.$denied->id.'/retry')
+            ->assertForbidden();
+    }
+
+    public function test_flockman_cannot_create_for_unassigned_batch(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            '*/predict' => Http::response($this->fakePredictResponse('healthy', 80.0), 200),
+        ]);
+
+        $batch = PoultryBatch::factory()->create();
+        $flockman = User::factory()->flockman()->create();
+
+        $this->actingAs($flockman, 'sanctum')->post('/api/disease-detections', [
+            'poultry_batch_id' => $batch->id,
+            'image' => UploadedFile::fake()->image('field.jpg'),
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['poultry_batch_id']);
+    }
 }

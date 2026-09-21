@@ -42,9 +42,12 @@
 @endpush
 
 @section('content')
-<div class="page-header">
-    <h1>Register visitor</h1>
-</div>
+<x-page.header title="Register visitor">
+    <x-slot:actions>
+        <a href="{{ route('web.visitors.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="visitor-register-form" class="btn btn-primary">Register &amp; generate QR</button>
+    </x-slot:actions>
+</x-page.header>
 
 <div class="card" style="max-width:1180px;">
     <form id="visitor-register-form" method="POST" action="{{ route('web.visitors.store') }}" data-guard-unsaved data-loading data-loading-label="Registering visitor…">
@@ -106,11 +109,6 @@
             @else
                 <p class="signature-hint">Ask the visitor to sign with their finger on this pad (works on phones).</p>
             @enderror
-        </div>
-
-        <div class="form-actions">
-            <a href="{{ route('web.visitors.index') }}" class="btn btn-outline">Cancel</a>
-            <button type="submit" class="btn btn-primary">Register &amp; generate QR</button>
         </div>
     </form>
 </div>

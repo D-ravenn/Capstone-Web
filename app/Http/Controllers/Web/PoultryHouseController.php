@@ -93,13 +93,13 @@ class PoultryHouseController extends Controller
         $validated = $request->validated();
         unset($validated['image'], $validated['flockman_ids']);
 
-        $this->poultryHouseService->create(
+        $house = $this->poultryHouseService->create(
             $validated,
             $request->file('image'),
         );
 
-        return redirect()->route('web.poultry-houses.index')
-            ->with('success', 'Poultry house created successfully.');
+        return redirect()->route('web.poultry-houses.edit', $house)
+            ->with('success', 'Poultry house created. You can place a batch in this house when it is ready.');
     }
 
     public function edit(Request $request, PoultryHouse $poultryHouse): View|RedirectResponse
@@ -108,8 +108,11 @@ class PoultryHouseController extends Controller
             return $redirect;
         }
 
+        $poultryHouse->load(['flockmen']);
+
         return view('web.poultry-houses.edit', [
             'house' => $poultryHouse,
+            'activeBatch' => $poultryHouse->activeBatch(),
             'statuses' => HouseStatus::cases(),
         ]);
     }

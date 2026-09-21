@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'weight_category',
     'remarks',
     'recorded_by',
+    'client_uuid',
 ])]
 class WeightRecord extends Model
 {

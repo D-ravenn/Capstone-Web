@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Concerns\ExportsProfessionalReports;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
+use App\Http\Controllers\Web\Concerns\EnforcesFinancialAccess;
 use App\Models\PoultryBatch;
+use App\Services\ReportScopeService;
 use App\Services\ReportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,10 +18,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportController extends Controller
 {
     use BlocksFlockmanAccess;
+    use EnforcesFinancialAccess;
     use ExportsProfessionalReports;
 
     public function __construct(
         private readonly ReportService $reportService,
+        private readonly ReportScopeService $reportScope,
     ) {}
 
     /**
@@ -27,24 +31,7 @@ class ReportController extends Controller
      */
     public static function reportTypes(): array
     {
-        return [
-            ['key' => 'inventory', 'label' => 'Inventory Summary'],
-            ['key' => 'low-stock', 'label' => 'Low-Stock Report'],
-            ['key' => 'expiring-inventory', 'label' => 'Expiring Inventory'],
-            ['key' => 'stock-movement', 'label' => 'Stock Movement History'],
-            ['key' => 'mortality', 'label' => 'Mortality Report'],
-            ['key' => 'feed', 'label' => 'Feed Consumption'],
-            ['key' => 'medicine', 'label' => 'Medicine Usage'],
-            ['key' => 'weight', 'label' => 'Weight Monitoring'],
-            ['key' => 'environmental', 'label' => 'Environmental Report'],
-            ['key' => 'visitors', 'label' => 'Visitor Log'],
-            ['key' => 'batch-performance', 'label' => 'Batch Performance'],
-            ['key' => 'vitarich-revenue', 'label' => 'Vitarich Harvest Revenue'],
-            ['key' => 'manure-revenue', 'label' => 'Chicken Manure Revenue'],
-            ['key' => 'expenses', 'label' => 'Operational Expenses'],
-            ['key' => 'profit-summary', 'label' => 'Profit Summary'],
-            ['key' => 'financial', 'label' => 'Farm Financial Summary'],
-        ];
+        return (new self(app(ReportService::class)))->managerReportTypes();
     }
 
     public function index(Request $request): View|RedirectResponse
@@ -53,15 +40,21 @@ class ReportController extends Controller
             return $redirect;
         }
 
+        $user = $request->user();
         $type = $request->string('type')->toString();
         $report = null;
 
         if ($type !== '') {
+            if ($this->isConfidentialReportType($type) && ! $user?->canViewConfidentialFinance()) {
+                return redirect()->route('web.reports.index')
+                    ->with('error', 'Only the farm manager can access confidential financial reports.');
+            }
+
             $report = $this->buildReport($request, $type);
         }
 
         return view('web.reports.index', [
-            'types' => self::reportTypes(),
+            'types' => $this->reportTypesFor($user),
             'batches' => PoultryBatch::query()->orderByDesc('arrival_date')->get(['id', 'batch_code']),
             'filters' => $request->only(['type', 'date_from', 'date_to', 'batch_id']),
             'report' => $report,
@@ -75,6 +68,11 @@ class ReportController extends Controller
             return $redirect;
         }
 
+        if ($this->isConfidentialReportType($type) && ! $request->user()?->canViewConfidentialFinance()) {
+            return redirect()->route('web.reports.index')
+                ->with('error', 'Only the farm manager can export confidential financial reports.');
+        }
+
         $report = $this->buildReport($request, $type);
 
         return $this->downloadProfessionalPdf($report, $type, $request->user());
@@ -84,6 +82,11 @@ class ReportController extends Controller
     {
         if ($redirect = $this->blockFlockman($request)) {
             return $redirect;
+        }
+
+        if ($this->isConfidentialReportType($type) && ! $request->user()?->canViewConfidentialFinance()) {
+            return redirect()->route('web.reports.index')
+                ->with('error', 'Only the farm manager can export confidential financial reports.');
         }
 
         $report = $this->buildReport($request, $type);
@@ -115,7 +118,10 @@ class ReportController extends Controller
             'batch_id' => ['nullable', 'integer', 'exists:poultry_batches,id'],
         ]);
 
-        return match ($type) {
+        $user = $request->user();
+        abort_unless($user !== null, 403);
+
+        $report = match ($type) {
             'inventory' => $this->reportService->inventoryReport($request),
             'low-stock' => $this->reportService->lowStockReport($request),
             'expiring-inventory' => $this->reportService->expiringInventoryReport($request),
@@ -134,5 +140,7 @@ class ReportController extends Controller
             'financial' => $this->reportService->financialReport($request),
             default => abort(404, 'Unknown report type.'),
         };
+
+        return $this->reportScope->scopeReport($report, $type, $user);
     }
 }

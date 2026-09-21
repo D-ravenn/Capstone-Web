@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'poultry_batch_id',
     'observation',
     'environmental_conditions',
+    'observed_signs',
     'temperature',
     'humidity',
     'remarks',
@@ -32,6 +33,7 @@ class FarmObservation extends Model
             'record_date' => 'date',
             'temperature' => 'float',
             'humidity' => 'float',
+            'observed_signs' => 'array',
         ];
     }
 

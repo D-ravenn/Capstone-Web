@@ -49,6 +49,16 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('inventory', fn (string $value) => InventoryItem::findOrFail($value));
         Route::bind('mortality', fn (string $value) => MortalityRecord::findOrFail($value));
 
+        View::composer(['layouts.admin', 'layouts.landing', 'layouts.app'], function ($view) {
+            try {
+                $view->with('farmLogoUrl', \App\Models\FarmSetting::logoUrl());
+                $view->with('farmDisplayName', \App\Models\FarmSetting::getValue('farm_name', 'Riamel Poultry Farm'));
+            } catch (\Throwable) {
+                $view->with('farmLogoUrl', asset(\App\Models\FarmSetting::defaultLogoAsset()));
+                $view->with('farmDisplayName', 'Riamel Poultry Farm');
+            }
+        });
+
         View::composer('layouts.admin', function ($view) {
             $view->with('breadcrumbs', BreadcrumbTrail::build());
 

@@ -10,7 +10,7 @@ class StoreExpenseRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isManager() || $this->user()?->isSecretary();
+        return $this->user()?->canRecordExpenses() ?? false;
     }
 
     /**

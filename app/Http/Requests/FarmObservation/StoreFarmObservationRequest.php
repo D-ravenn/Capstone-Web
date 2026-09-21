@@ -22,6 +22,8 @@ class StoreFarmObservationRequest extends FormRequest
             'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
             'observation' => ['required', 'string', 'max:2000'],
             'environmental_conditions' => ['required', 'string', 'max:500'],
+            'observed_signs' => ['nullable', 'array'],
+            'observed_signs.*' => ['string', 'max:100'],
             'temperature' => ['nullable', 'numeric', 'between:-10,60'],
             'humidity' => ['nullable', 'numeric', 'between:0,100'],
             'remarks' => ['nullable', 'string', 'max:500'],

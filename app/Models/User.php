@@ -97,6 +97,26 @@ class User extends Authenticatable
         return $this->role === UserRole::Flockman;
     }
 
+    public function canViewConfidentialFinance(): bool
+    {
+        return $this->isManager();
+    }
+
+    public function canRecordVitarichSettlement(): bool
+    {
+        return $this->isManager();
+    }
+
+    public function canRecordOperationalRevenue(): bool
+    {
+        return $this->isManager() || $this->isSecretary();
+    }
+
+    public function canRecordExpenses(): bool
+    {
+        return $this->isManager() || $this->isSecretary();
+    }
+
     protected static function booted(): void
     {
         static::updating(function (User $user) {

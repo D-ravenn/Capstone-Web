@@ -1,12 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit User — Riamel')
+@section('title', 'Edit '.$user->name.' — Riamel')
 
 @section('content')
-<div class="page-header">
-    <h1>Edit user</h1>
-    <a href="{{ route('web.users.index') }}" class="btn btn-outline">Back</a>
-</div>
+<x-page.header :title="'Edit '.$user->name">
+    <x-slot:actions>
+        <a href="{{ route('web.users.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="user-edit-form" class="btn btn-primary">Save changes</button>
+    </x-slot:actions>
+</x-page.header>
 
 <div class="form-page">
     @if ($user->isManager())
@@ -16,7 +18,7 @@
     @endif
 
     <div class="card">
-    <form method="POST" action="{{ route('web.users.update', $user) }}">
+    <form id="user-edit-form" method="POST" action="{{ route('web.users.update', $user) }}" data-guard-unsaved data-loading data-loading-label="Saving changes…">
         @csrf
         @method('PUT')
         <div class="form-row">
@@ -80,9 +82,6 @@
                 <label for="password_confirmation">Confirm password</label>
                 <input id="password_confirmation" type="password" name="password_confirmation">
             </div>
-        </div>
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save changes</button>
         </div>
     </form>
     </div>

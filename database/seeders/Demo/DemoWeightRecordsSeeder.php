@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Enums\BatchStatus;
 use App\Models\PoultryBatch;
 use App\Services\WeightPricingService;
 use Illuminate\Database\Seeder;
@@ -14,17 +15,26 @@ class DemoWeightRecordsSeeder extends Seeder
         $context = new DemoContext();
         $pricing = app(WeightPricingService::class);
         $pricing->ensureDefaults();
-        foreach (PoultryBatch::query()->where('batch_code', 'like', 'G-%')->get() as $index => $batch) {
+        $interval = 4;
+
+        foreach (PoultryBatch::query()->where('status', BatchStatus::Growing)->orderBy('batch_code')->get() as $index => $batch) {
             $staff = $batch->flockmen()->first();
-            if (! $staff) continue;
-            $week = 0;
-            foreach ($context->dates(Carbon::parse($batch->arrival_date)->addWeek(), $context->now, 7) as $date) {
-                $weight = round(.42 + ($week * .27) + ($index * .03), 3);
+            if (! $staff) {
+                continue;
+            }
+            $week = 1;
+            foreach ($context->dates(Carbon::parse($batch->arrival_date)->addDays($interval), $context->now, $interval) as $date) {
+                $weight = round(0.22 + ($week * 0.31) + ($index * 0.04) - (($week === 3 ? 0.03 : 0)), 3);
                 $batch->weightRecords()->create([
-                    'record_date' => $date->toDateString(), 'avg_weight_kg' => $weight,
-                    'birds_weighed' => 40, 'estimated_total_kg' => round($weight * $batch->current_population, 2),
-                    'weight_category' => $pricing->categoryLabel($weight), 'remarks' => 'Weekly sample weighing.',
-                    'recorded_by' => $staff->id, 'created_at' => $date->copy()->setTime(9, 15), 'updated_at' => $date->copy()->setTime(9, 15),
+                    'record_date' => $date->toDateString(),
+                    'avg_weight_kg' => $weight,
+                    'birds_weighed' => 50 + ($week * 2),
+                    'estimated_total_kg' => round($weight * $batch->current_population, 2),
+                    'weight_category' => $pricing->categoryLabel($weight),
+                    'remarks' => 'Sample weighing (every 4 days).',
+                    'recorded_by' => $staff->id,
+                    'created_at' => $date->copy()->setTime(9, 15),
+                    'updated_at' => $date->copy()->setTime(9, 15),
                 ]);
                 $week++;
             }

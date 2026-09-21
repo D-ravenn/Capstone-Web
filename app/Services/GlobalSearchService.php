@@ -675,12 +675,23 @@ class GlobalSearchService
             ['key' => 'mortality', 'label' => 'Mortality Report'],
             ['key' => 'feed', 'label' => 'Feed Report'],
             ['key' => 'medicine', 'label' => 'Medicine Report'],
+            ['key' => 'weight', 'label' => 'Weight Monitoring'],
             ['key' => 'environmental', 'label' => 'Environmental Report'],
             ['key' => 'visitors', 'label' => 'Visitor Log'],
             ['key' => 'batch-performance', 'label' => 'Batch Performance'],
-            ['key' => 'comparative', 'label' => 'Comparative Report'],
-            ['key' => 'financial', 'label' => 'Simple Financial Summary'],
+            ['key' => 'manure-revenue', 'label' => 'Chicken Manure Revenue'],
+            ['key' => 'expenses', 'label' => 'Operational Expenses'],
         ];
+
+        if ($user->canViewConfidentialFinance()) {
+            $reports = [
+                ...$reports,
+                ['key' => 'vitarich-revenue', 'label' => 'Vitarich Harvest Revenue'],
+                ['key' => 'profit-summary', 'label' => 'Profit Summary'],
+                ['key' => 'financial', 'label' => 'Farm Financial Summary'],
+                ['key' => 'comparative', 'label' => 'Comparative Report'],
+            ];
+        }
 
         return collect($reports)
             ->filter(function (array $report) use ($needle) {

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Enums\BatchStatus;
 use App\Enums\InventoryCategory;
 use App\Models\FeedRecord;
 use App\Models\InventoryItem;
@@ -15,20 +16,38 @@ class DemoFeedRecordsSeeder extends Seeder
     public function run(): void
     {
         $context = new DemoContext();
-        $items = InventoryItem::query()->where('category', InventoryCategory::Feed)->orderBy('name')->get();
+        $starter = InventoryItem::query()->where('name', 'Starter Feed')->firstOrFail();
+        $grower = InventoryItem::query()->where('name', 'Grower Feed')->firstOrFail();
+        $finisher = InventoryItem::query()->where('name', 'Finisher Feed')->firstOrFail();
         $stock = app(InventoryStockService::class);
-        foreach (PoultryBatch::query()->orderBy('batch_code')->get() as $index => $batch) {
+
+        $batches = PoultryBatch::query()
+            ->where('status', BatchStatus::Growing)
+            ->orderBy('batch_code')
+            ->get();
+
+        foreach ($batches as $index => $batch) {
             $staff = $batch->flockmen()->first();
-            if (! $staff) continue;
-            $end = Carbon::parse($batch->harvest_date ?? $context->now)->min($context->now);
-            foreach ($context->dates(Carbon::parse($batch->arrival_date)->addDays(2), $end, 3) as $n => $date) {
-                $item = $items->get(($index + $n) % $items->count());
-                $quantity = round(38 + (($index * 7 + $n * 5) % 25), 2);
-                $stock->stockOut($item, $quantity, $staff, "Feed allocation {$batch->batch_code}");
+            if (! $staff) {
+                continue;
+            }
+            $arrival = Carbon::parse($batch->arrival_date);
+            foreach ($context->dates($arrival->copy()->addDay(), $context->now, 1) as $n => $date) {
+                $age = $arrival->diffInDays($date);
+                $item = $age < 14 ? $starter : ($age < 28 ? $grower : $finisher);
+                $gramsPerBird = min(155, 28 + ($age * 3.4));
+                $variation = 0.92 + ((($index * 11) + ($n * 7)) % 17) / 100;
+                $quantity = round(max(80, $batch->bird_count * ($gramsPerBird / 1000) * $variation), 2);
+                $stock->stockOut($item->fresh(), $quantity, $staff, "Feed allocation {$batch->batch_code}");
                 FeedRecord::query()->create([
-                    'poultry_batch_id' => $batch->id, 'inventory_item_id' => $item->id, 'quantity' => $quantity,
-                    'record_date' => $date->toDateString(), 'remarks' => 'Scheduled feed allocation.', 'recorded_by' => $staff->id,
-                    'created_at' => $date->copy()->setTime(7, 30), 'updated_at' => $date->copy()->setTime(7, 30),
+                    'poultry_batch_id' => $batch->id,
+                    'inventory_item_id' => $item->id,
+                    'quantity' => $quantity,
+                    'record_date' => $date->toDateString(),
+                    'remarks' => $age < 14 ? 'Starter ration' : ($age < 28 ? 'Grower ration' : 'Finisher ration'),
+                    'recorded_by' => $staff->id,
+                    'created_at' => $date->copy()->setTime(7, 20 + ($n % 25)),
+                    'updated_at' => $date->copy()->setTime(7, 20 + ($n % 25)),
                 ]);
             }
         }

@@ -42,6 +42,21 @@ class PoultryBatchResource extends JsonResource
 
             'remarks' => $this->remarks,
 
+            // Operational harvest data only. Financial fields
+            // (harvest_price_per_kg, estimated_harvest_revenue) are
+            // intentionally excluded — Harvest is not a financial event.
+            'harvest_date' => $this->harvest_date?->toDateString(),
+
+            'birds_harvested' => $this->birds_harvested,
+
+            'avg_harvest_weight_kg' => $this->avg_harvest_weight_kg,
+
+            'total_harvest_kg' => $this->total_harvest_kg,
+
+            'harvest_buyer' => $this->harvest_buyer,
+
+            'harvest_recovery_count' => $this->harvestRecoveryCount(),
+
             'house' => $this->whenLoaded(
                 'poultryHouse',
                 fn () => [

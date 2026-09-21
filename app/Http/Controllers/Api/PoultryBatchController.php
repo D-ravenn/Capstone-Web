@@ -4,21 +4,25 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\BatchStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PoultryBatch\StoreApiHarvestRequest;
 use App\Http\Requests\PoultryBatch\StorePoultryBatchRequest;
 use App\Http\Requests\PoultryBatch\UpdatePoultryBatchRequest;
 use App\Http\Resources\PoultryBatchResource;
 use App\Models\PoultryBatch;
 use App\Models\PoultryHouse;
+use App\Services\HarvestBatchService;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class PoultryBatchController extends Controller
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly HarvestBatchService $harvestBatchService,
     ) {}
     /**
      * List batches with optional status/house filters and search.
@@ -147,9 +151,10 @@ class PoultryBatchController extends Controller
     }
 
     /**
-     * Mark a growing batch as harvested (normal end of a grow cycle).
+     * Record the harvest of a growing batch (same operational Harvest
+     * logic as the web Harvest form, via HarvestBatchService).
      */
-    public function harvest(PoultryBatch $poultryBatch): JsonResponse
+    public function harvest(StoreApiHarvestRequest $request, PoultryBatch $poultryBatch): JsonResponse
     {
         if (! $poultryBatch->isGrowing()) {
             return response()->json([
@@ -157,18 +162,15 @@ class PoultryBatchController extends Controller
             ], 422);
         }
 
-        $updateData = ['status' => BatchStatus::Harvested];
-
-        if ($poultryBatch->expected_harvest_date === null) {
-            $updateData['expected_harvest_date'] = today();
+        try {
+            $this->harvestBatchService->harvest($poultryBatch, $request->validated());
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        $poultryBatch->update($updateData);
-        $this->notificationService->resolveBatchLifecycleAlerts($poultryBatch->id);
-
         return response()->json([
-            'message' => 'Batch marked as harvested.',
-            'batch' => new PoultryBatchResource($poultryBatch->load(['poultryHouse', 'flockmen'])),
+            'message' => 'Batch harvest recorded successfully. Record Vitarich settlement separately under Finance when payment is confirmed.',
+            'batch' => new PoultryBatchResource($poultryBatch->fresh(['poultryHouse', 'flockmen'])),
         ]);
     }
 
@@ -218,6 +220,12 @@ class PoultryBatchController extends Controller
         if ($house->isArchived()) {
             return response()->json([
                 'message' => 'Archived poultry houses cannot receive new batches.',
+            ], 422);
+        }
+
+        if ($house->status === \App\Enums\HouseStatus::Maintenance) {
+            return response()->json([
+                'message' => 'Maintenance poultry houses cannot receive production batches.',
             ], 422);
         }
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\NotificationType;
 use App\Models\AppNotification;
+use App\Models\FarmSetting;
 use App\Models\FeedRecord;
 use App\Models\InventoryItem;
 use App\Models\MortalityRecord;
@@ -208,40 +209,39 @@ class OperationalAlertDeterminismTest extends TestCase
         );
     }
 
-    public function test_mortality_threshold_alert_is_domain_triggered_once(): void
+    public function test_mortality_sustained_alert_is_domain_triggered_once(): void
     {
         Storage::fake('public');
+        FarmSetting::setValue('mortality_sustained_threshold', '90');
+        FarmSetting::setValue('mortality_sustained_days', '2');
 
         $manager = User::factory()->manager()->create();
-        $batch = PoultryBatch::factory()->create(['current_population' => 500]);
-        $payload = [
-            'poultry_batch_id' => $batch->id,
-            'record_date' => now()->toDateString(),
-            'death_count' => 10,
-            'cause' => 'Unknown',
-            'client_uuid' => '22222222-2222-4222-8222-222222222222',
-        ];
+        $batch = PoultryBatch::factory()->create(['current_population' => 40000]);
 
-        $this->actingAs($manager, 'sanctum')
-            ->post('/api/mortality-records', [
-                ...$payload,
-                'photos' => [UploadedFile::fake()->image('bird.jpg')],
-            ])->assertCreated();
+        foreach ([now()->subDay()->toDateString(), now()->toDateString()] as $index => $date) {
+            $payload = [
+                'poultry_batch_id' => $batch->id,
+                'record_date' => $date,
+                'death_count' => 95,
+                'cause' => 'Unknown',
+                'client_uuid' => '22222222-2222-4222-8222-22222222222'.$index,
+            ];
 
-        $this->actingAs($manager, 'sanctum')
-            ->post('/api/mortality-records', [
-                ...$payload,
-                'photos' => [UploadedFile::fake()->image('bird-retry.jpg')],
-            ])->assertOk();
+            $this->actingAs($manager, 'sanctum')
+                ->post('/api/mortality-records', [
+                    ...$payload,
+                    'photos' => [UploadedFile::fake()->image("bird-{$index}.jpg")],
+                ])->assertSuccessful();
+        }
 
         $this->assertSame(
             1,
             AppNotification::query()
                 ->where('user_id', $manager->id)
-                ->where('type', NotificationType::MortalityAlert->value)
+                ->where('type', NotificationType::MortalitySustained->value)
                 ->count()
         );
-        $this->assertSame(1, MortalityRecord::query()->count());
+        $this->assertSame(2, MortalityRecord::query()->count());
     }
 
     public function test_pending_approval_alert_remains_domain_triggered(): void

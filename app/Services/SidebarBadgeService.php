@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\NotificationPriority;
 use App\Enums\NotificationType;
 use App\Models\AppNotification;
 use App\Models\User;
@@ -37,19 +38,31 @@ class SidebarBadgeService
                 'users' => 0,
             ];
 
+            // Prominent badges: unread + active + actionable warning/critical
+            // (ApprovalRequest remains actionable even when stored as informational.)
             $byType = AppNotification::query()
                 ->where('user_id', $user->id)
                 ->unread()
+                ->where(function ($query) {
+                    $query->whereIn('priority', [
+                        NotificationPriority::Warning->value,
+                        NotificationPriority::Critical->value,
+                    ])->orWhere('type', NotificationType::ApprovalRequest->value);
+                })
                 ->selectRaw('type, COUNT(*) as aggregate')
                 ->groupBy('type')
                 ->pluck('aggregate', 'type');
 
             foreach ($byType as $typeValue => $aggregate) {
+                $type = NotificationType::tryFrom((string) $typeValue);
+                if ($type === null || ! $type->countsTowardSidebarBadge()) {
+                    continue;
+                }
+
                 $count = (int) $aggregate;
                 $counts['notifications'] += $count;
 
-                $type = NotificationType::tryFrom((string) $typeValue);
-                $key = $type?->sidebarBadgeKey();
+                $key = $type->sidebarBadgeKey();
 
                 if ($key !== null && array_key_exists($key, $counts)) {
                     $counts[$key] += $count;
@@ -96,5 +109,38 @@ class SidebarBadgeService
         }
 
         return (string) $count;
+    }
+
+    /**
+     * Human-readable tooltip describing what a sidebar badge count means.
+     */
+    public function tooltipFor(string $key, int $count): string
+    {
+        if ($count <= 0) {
+            return '';
+        }
+
+        $checkedIn = $key === 'visitors' ? $this->checkedInVisitorCount() : 0;
+
+        return match ($key) {
+            'notifications' => $this->pluralize($count, 'active unread alert requires attention', 'active unread alerts require attention'),
+            'inventory' => $this->pluralize($count, 'inventory item needs restocking', 'inventory items need restocking'),
+            'feed' => $this->pluralize($count, 'feed record requiring attention', 'feed records requiring attention'),
+            'medicine' => $this->pluralize($count, 'medicine alert requiring attention', 'medicine alerts requiring attention'),
+            'mortality' => $this->pluralize($count, 'mortality alert requiring attention', 'mortality alerts requiring attention'),
+            'disease' => $this->pluralize($count, 'health screening requires review', 'health screenings require review'),
+            'observations' => $this->pluralize($count, 'environmental alert requiring attention', 'environmental alerts requiring attention'),
+            'visitors' => $checkedIn > 0 && $checkedIn >= $count
+                ? $this->pluralize($count, 'visitor currently checked in', 'visitors currently checked in')
+                : $this->pluralize($count, 'visitor alert requiring attention', 'visitor alerts requiring attention'),
+            'batches' => $this->pluralize($count, 'batch alert requiring attention', 'batch alerts requiring attention'),
+            'users' => $this->pluralize($count, 'pending approval requires review', 'pending approvals require review'),
+            default => $this->pluralize($count, 'item requiring attention', 'items requiring attention'),
+        };
+    }
+
+    private function pluralize(int $count, string $singular, string $plural): string
+    {
+        return $count.' '.($count === 1 ? $singular : $plural);
     }
 }

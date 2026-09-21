@@ -25,6 +25,28 @@ class ReportTest extends TestCase
             ->assertJsonStructure(['summary', 'rows']);
     }
 
+    public function test_manager_report_types_include_financial(): void
+    {
+        $manager = User::factory()->manager()->create();
+
+        $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/reports/types')
+            ->assertOk()
+            ->assertJsonFragment(['key' => 'financial']);
+    }
+
+    public function test_secretary_report_types_exclude_financial(): void
+    {
+        $secretary = User::factory()->secretary()->create();
+
+        $response = $this->actingAs($secretary, 'sanctum')
+            ->getJson('/api/reports/types')
+            ->assertOk();
+
+        $keys = collect($response->json('types'))->pluck('key');
+        $this->assertFalse($keys->contains('financial'));
+    }
+
     public function test_secretary_can_view_mortality_report(): void
     {
         $secretary = User::factory()->secretary()->create();

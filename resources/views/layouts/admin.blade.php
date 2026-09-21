@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Riamel Poultry Farm')</title>
+    <link rel="icon" type="image/jpeg" href="{{ $farmLogoUrl ?? asset('images/riamel-logo.jpg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,6 +17,7 @@
     <link rel="stylesheet" href="{{ asset('css/riamel-modern-v7.css') }}">
     <link rel="stylesheet" href="{{ asset('css/riamel-typography-v1.css') }}">
     <link rel="stylesheet" href="{{ asset('css/riamel-density-v8.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/riamel-ui-polish-v9.css') }}">
     @stack('styles')
 </head>
 <body>
@@ -25,6 +27,14 @@
 
     $badgeCountFor = function (?string $key) use ($navBadges): int {
         return $key ? (int) ($navBadges[$key] ?? 0) : 0;
+    };
+
+    $badgeTooltipFor = function (?string $key, int $count) use ($badgeFormatter): string {
+        if (! $key || $count <= 0) {
+            return '';
+        }
+
+        return $badgeFormatter->tooltipFor($key, $count);
     };
 
     $childActive = function (array $child): bool {
@@ -125,10 +135,17 @@
                     'id' => 'finance-hub',
                     'label' => 'Finance',
                     'icon' => 'finance',
-                    'children' => [
-                        ['route' => 'web.finance.index', 'label' => 'Revenue & Finance', 'match' => 'web.finance.*', 'icon' => 'finance'],
-                        ['route' => 'web.weight-pricing.index', 'label' => 'Weight Pricing', 'match' => 'web.weight-pricing.*', 'icon' => 'finance'],
-                    ],
+                    'children' => auth()->user()->canViewConfidentialFinance()
+                        ? [
+                            ['route' => 'web.finance.index', 'label' => 'Revenue & Finance', 'match' => 'web.finance.index', 'icon' => 'finance'],
+                            ['route' => 'web.finance.create-revenue', 'label' => 'Record revenue', 'match' => 'web.finance.create-revenue|web.finance.store-revenue', 'icon' => 'finance'],
+                            ['route' => 'web.finance.create-expense', 'label' => 'Record expense', 'match' => 'web.finance.create-expense|web.finance.store-expense', 'icon' => 'finance'],
+                            ['route' => 'web.weight-pricing.index', 'label' => 'Weight categories', 'match' => 'web.weight-pricing.*', 'icon' => 'finance'],
+                        ]
+                        : [
+                            ['route' => 'web.finance.create-revenue', 'label' => 'Record revenue', 'match' => 'web.finance.create-revenue|web.finance.store-revenue', 'icon' => 'finance'],
+                            ['route' => 'web.finance.create-expense', 'label' => 'Record expense', 'match' => 'web.finance.create-expense|web.finance.store-expense', 'icon' => 'finance'],
+                        ],
                 ],
                 ['route' => 'web.notifications.index', 'label' => 'Notifications', 'match' => 'web.notifications.*', 'icon' => 'bell', 'badge' => 'notifications'],
             ],
@@ -160,10 +177,10 @@
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
         <div class="sidebar-brand">
             <div class="sidebar-logo" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 3L4 9v12h16V9l-8-6zm0 2.2L18 10v9H6v-9l6-4.8z"/></svg>
+                <img src="{{ $farmLogoUrl ?? asset('images/riamel-logo.jpg') }}" alt="{{ $farmDisplayName ?? 'Riamel Poultry Farm' }}">
             </div>
             <div class="sidebar-brand-text">
-                <strong>Riamel Poultry Farm</strong>
+                <strong>{{ $farmDisplayName ?? 'Riamel Poultry Farm' }}</strong>
                 <small>Management System</small>
             </div>
         </div>
@@ -186,6 +203,19 @@
                                 @php
                                     $hubOpen = $itemActive($item);
                                     $hubBadge = $itemBadge($item);
+                                    $hubTips = collect($item['children'] ?? [])
+                                        ->map(function ($child) use ($badgeCountFor, $badgeTooltipFor) {
+                                            $count = $badgeCountFor($child['badge'] ?? null);
+
+                                            return $count > 0 ? $badgeTooltipFor($child['badge'] ?? null, $count) : null;
+                                        })
+                                        ->filter()
+                                        ->values();
+                                    $hubTooltip = $hubBadge > 0
+                                        ? ($hubTips->isNotEmpty()
+                                            ? $item['label'].': '.$hubTips->implode('; ')
+                                            : $item['label'].': '.$hubBadge.' items need attention')
+                                        : $item['label'];
                                 @endphp
                                 <div class="nav-hub {{ $hubOpen ? 'is-open is-active-hub' : '' }}"
                                      data-nav-hub="{{ $item['id'] }}"
@@ -194,12 +224,14 @@
                                             class="nav-hub-toggle {{ $hubOpen ? 'is-active' : '' }} {{ $hubBadge > 0 ? 'has-badge' : '' }}"
                                             aria-expanded="{{ $hubOpen ? 'true' : 'false' }}"
                                             data-nav-hub-toggle
-                                            title="{{ $item['label'] }}"
-                                            @if($hubBadge > 0) aria-label="{{ $item['label'] }}, {{ $hubBadge }} pending" @endif>
+                                            title="{{ $hubTooltip }}"
+                                            @if($hubBadge > 0) aria-label="{{ $hubTooltip }}" @endif>
                                         <span class="nav-icon">@include('partials.nav-icon', ['icon' => $item['icon']])</span>
                                         <span class="nav-label">{{ $item['label'] }}</span>
                                         @if ($hubBadge > 0)
-                                            <span class="nav-badge nav-badge--parent nav-badge--attention" aria-hidden="true">{{ $badgeFormatter->formatCount($hubBadge) }}</span>
+                                            <span class="nav-badge nav-badge--parent nav-badge--attention"
+                                                  title="{{ $hubTooltip }}"
+                                                  aria-hidden="true">{{ $badgeFormatter->formatCount($hubBadge) }}</span>
                                         @endif
                                         <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true">
                                             <path d="M6 9l6 6 6-6"/>
@@ -212,17 +244,24 @@
                                                 $badgeKey = $child['badge'] ?? null;
                                                 $badgeCount = $badgeCountFor($badgeKey);
                                                 $badgeTone = $child['badge_tone'] ?? 'attention';
+                                                $badgeTip = $badgeTooltipFor($badgeKey, $badgeCount);
+                                                $childTitle = $badgeTip !== '' ? $badgeTip : $child['label'];
+                                                $collapsedLabel = $badgeTip !== ''
+                                                    ? $child['label'].' — '.$badgeTip
+                                                    : $child['label'];
                                             @endphp
                                             <a href="{{ route($child['route'], $child['query'] ?? []) }}"
                                                class="nav-link nav-link--child {{ $isActive ? 'active' : '' }} {{ $badgeCount > 0 ? 'has-badge' : '' }}"
-                                               data-nav-label="{{ $child['label'] }}"
+                                               data-nav-label="{{ $collapsedLabel }}"
                                                data-nav-group="{{ $group['label'] }}"
-                                               title="{{ $child['label'] }}"
-                                               @if($badgeCount > 0) aria-label="{{ $child['label'] }}, {{ $badgeCount }} pending" @endif>
+                                               title="{{ $childTitle }}"
+                                               @if($badgeCount > 0) aria-label="{{ $child['label'] }}, {{ $badgeTip }}" @endif>
                                                 <span class="nav-icon">@include('partials.nav-icon', ['icon' => $child['icon']])</span>
                                                 <span class="nav-label">{{ $child['label'] }}</span>
                                                 @if ($badgeCount > 0)
-                                                    <span class="nav-badge nav-badge--child nav-badge--{{ $badgeTone }}" aria-hidden="true">{{ $badgeFormatter->formatCount($badgeCount) }}</span>
+                                                    <span class="nav-badge nav-badge--child nav-badge--{{ $badgeTone }}"
+                                                          title="{{ $badgeTip }}"
+                                                          aria-hidden="true">{{ $badgeFormatter->formatCount($badgeCount) }}</span>
                                                 @endif
                                             </a>
                                         @endforeach
@@ -234,17 +273,24 @@
                                     $badgeKey = $item['badge'] ?? null;
                                     $badgeCount = $badgeCountFor($badgeKey);
                                     $badgeTone = $item['badge_tone'] ?? 'attention';
+                                    $badgeTip = $badgeTooltipFor($badgeKey, $badgeCount);
+                                    $itemTitle = $badgeTip !== '' ? $badgeTip : $item['label'];
+                                    $collapsedLabel = $badgeTip !== ''
+                                        ? $item['label'].' — '.$badgeTip
+                                        : $item['label'];
                                 @endphp
                                 <a href="{{ route($item['route'], $item['query'] ?? []) }}"
                                    class="nav-link {{ $isActive ? 'active' : '' }} {{ $badgeCount > 0 ? 'has-badge' : '' }}"
-                                   data-nav-label="{{ $item['label'] }}"
+                                   data-nav-label="{{ $collapsedLabel }}"
                                    @if($group['label']) data-nav-group="{{ $group['label'] }}" @endif
-                                   title="{{ $item['label'] }}"
-                                   @if($badgeCount > 0) aria-label="{{ $item['label'] }}, {{ $badgeCount }} pending" @endif>
+                                   title="{{ $itemTitle }}"
+                                   @if($badgeCount > 0) aria-label="{{ $item['label'] }}, {{ $badgeTip }}" @endif>
                                     <span class="nav-icon">@include('partials.nav-icon', ['icon' => $item['icon']])</span>
                                     <span class="nav-label">{{ $item['label'] }}</span>
                                     @if ($badgeCount > 0)
-                                        <span class="nav-badge nav-badge--{{ $badgeTone }}" aria-hidden="true">{{ $badgeFormatter->formatCount($badgeCount) }}</span>
+                                        <span class="nav-badge nav-badge--{{ $badgeTone }}"
+                                              title="{{ $badgeTip }}"
+                                              aria-hidden="true">{{ $badgeFormatter->formatCount($badgeCount) }}</span>
                                     @endif
                                 </a>
                             @endif

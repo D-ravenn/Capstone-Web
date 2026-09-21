@@ -33,7 +33,8 @@ class SettingsPagesTest extends TestCase
             ->get(route('web.rules-thresholds.edit'))
             ->assertOk()
             ->assertSee('Farm rules & thresholds')
-            ->assertSee('Daily mortality alert threshold')
+            ->assertSee('Sustained mortality threshold')
+            ->assertSee('Weighing interval')
             ->assertSee('Visitor overstay limit');
     }
 
@@ -112,7 +113,11 @@ class SettingsPagesTest extends TestCase
 
         $this->actingAs($manager)
             ->put(route('web.rules-thresholds.update'), [
-                'mortality_daily_threshold' => 7,
+                'mortality_daily_threshold' => 90,
+                'mortality_sustained_threshold' => 92,
+                'mortality_sustained_days' => 3,
+                'weight_interval_days' => 4,
+                'manure_default_unit_price' => 80,
                 'temp_min' => 19,
                 'temp_max' => 33,
                 'humidity_min' => 38,
@@ -122,7 +127,8 @@ class SettingsPagesTest extends TestCase
             ])
             ->assertRedirect(route('web.rules-thresholds.edit'));
 
-        $this->assertSame('7', FarmSetting::getValue('mortality_daily_threshold'));
+        $this->assertSame('90', FarmSetting::getValue('mortality_daily_threshold'));
+        $this->assertSame('92', FarmSetting::getValue('mortality_sustained_threshold'));
         $this->assertSame('Custom Farm Name', FarmSetting::getValue('farm_name'));
     }
 

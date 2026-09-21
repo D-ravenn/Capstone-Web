@@ -13,9 +13,6 @@ use App\Models\PoultryBatch;
 use App\Services\InventoryStockService;
 use Illuminate\Database\Seeder;
 
-/**
- * Shape "today" so the dashboard house-health pie shows Healthy, Warning, and Critical.
- */
 class DemoHouseHealthSeeder extends Seeder
 {
     public function run(): void
@@ -30,9 +27,8 @@ class DemoHouseHealthSeeder extends Seeder
             ->first();
 
         $plans = [
-            'G-H1' => 'healthy',
-            'G-H2' => 'warning',
-            'G-H3' => 'critical',
+            'RM-2607-H1' => 'healthy',
+            'RM-2607-H2' => 'warning',
         ];
 
         foreach ($plans as $code => $target) {
@@ -50,7 +46,6 @@ class DemoHouseHealthSeeder extends Seeder
                 continue;
             }
 
-            // Clear any mortality logged for today, then apply the planned pattern.
             $removedToday = (int) MortalityRecord::query()
                 ->where('poultry_batch_id', $batch->id)
                 ->whereDate('record_date', $today)
@@ -74,7 +69,7 @@ class DemoHouseHealthSeeder extends Seeder
             $deathsToday = match ($target) {
                 'healthy' => 0,
                 'warning' => max(1, min(3, $threshold - 1)),
-                'critical' => $threshold + 2,
+                default => 0,
             };
 
             if ($deathsToday > 0 && $deathsToday <= (int) $batch->current_population) {
@@ -84,8 +79,8 @@ class DemoHouseHealthSeeder extends Seeder
                     'death_count' => $deathsToday,
                     'deaths_am' => intdiv($deathsToday, 2),
                     'deaths_pm' => $deathsToday - intdiv($deathsToday, 2),
-                    'cause' => $target === 'critical' ? 'Heat stress' : 'Injury',
-                    'description' => 'Demo house-health profile for dashboard status board.',
+                    'cause' => 'Injury',
+                    'description' => 'Same-day mortality from morning and afternoon rounds.',
                     'recorded_by' => $staff->id,
                 ]);
                 $batch->update([
@@ -94,19 +89,19 @@ class DemoHouseHealthSeeder extends Seeder
             }
 
             if (! FeedRecord::query()->where('poultry_batch_id', $batch->id)->whereDate('record_date', $today)->exists()) {
-                $quantity = 42.0;
+                $quantity = 1850.0;
                 app(InventoryStockService::class)->stockOut(
                     $feedItem->fresh(),
                     $quantity,
                     $staff,
-                    "Demo today feed {$batch->batch_code}"
+                    "Today feed {$batch->batch_code}"
                 );
                 FeedRecord::query()->create([
                     'poultry_batch_id' => $batch->id,
                     'inventory_item_id' => $feedItem->id,
                     'quantity' => $quantity,
                     'record_date' => $today,
-                    'remarks' => 'Same-day feed log for house health status.',
+                    'remarks' => 'Same-day feed log.',
                     'recorded_by' => $staff->id,
                 ]);
             }

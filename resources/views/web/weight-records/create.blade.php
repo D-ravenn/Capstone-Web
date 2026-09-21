@@ -3,14 +3,14 @@
 @section('title', 'Record Weight — '.$batch->batch_code)
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Record bird weight</h1>
-        <p class="page-subtitle">{{ $batch->batch_code }} · {{ $batch->poultryHouse?->name }}</p>
-    </div>
-</div>
+<x-page.header :title="'Record weight — '.$batch->batch_code">
+    <x-slot:actions>
+        <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="weight-create-form" class="btn btn-primary">Save weight record</button>
+    </x-slot:actions>
+</x-page.header>
 
-<form method="POST" action="{{ route('web.poultry-batches.weights.store', $batch) }}" class="form-page form-stack" data-loading data-guard-unsaved data-loading-label="Saving weight…">
+<form id="weight-create-form" method="POST" action="{{ route('web.poultry-batches.weights.store', $batch) }}" class="form-page form-stack" data-loading data-guard-unsaved data-loading-label="Saving weight…">
     @csrf
     <x-form.section title="Weight record">
         <div class="form-row">
@@ -20,10 +20,6 @@
         <x-form.field label="Birds weighed (optional)" name="birds_weighed" type="number" min="1" :value="old('birds_weighed', $batch->current_population)" help="Defaults to current population if left blank." />
         <x-form.field label="Remarks" name="remarks" type="textarea" :value="old('remarks')" />
     </x-form.section>
-    <div class="form-actions-bar">
-        <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Cancel</a>
-        <button type="submit" class="btn btn-primary">Save weight record</button>
-    </div>
 </form>
 
 @if ($recentWeights->isNotEmpty())

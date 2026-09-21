@@ -60,30 +60,37 @@ class StoreDiseaseDetectionRequest extends FormRequest
                 }
 
                 $batchId = $this->filled('poultry_batch_id') ? $this->integer('poultry_batch_id') : null;
-                if ($batchId === null) {
-                    return;
-                }
-
-                $batch = PoultryBatch::find($batchId);
+                $houseId = $this->filled('poultry_house_id') ? $this->integer('poultry_house_id') : null;
                 $user = $this->user();
 
-                if ($batch === null) {
-                    return;
-                }
+                if ($batchId !== null) {
+                    $batch = PoultryBatch::find($batchId);
 
-                if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
-                    $validator->errors()->add(
-                        'poultry_batch_id',
-                        'You are not assigned to this batch.',
-                    );
-                }
+                    if ($batch === null) {
+                        return;
+                    }
 
-                if ($this->filled('poultry_house_id')
-                    && (int) $batch->poultry_house_id !== $this->integer('poultry_house_id')) {
-                    $validator->errors()->add(
-                        'poultry_batch_id',
-                        'The selected batch does not belong to the selected house.',
-                    );
+                    if ($user->isFlockman() && ! $user->canAccessBatch($batch)) {
+                        $validator->errors()->add(
+                            'poultry_batch_id',
+                            'You are not assigned to this batch.',
+                        );
+                    }
+
+                    if ($houseId !== null
+                        && (int) $batch->poultry_house_id !== $houseId) {
+                        $validator->errors()->add(
+                            'poultry_batch_id',
+                            'The selected batch does not belong to the selected house.',
+                        );
+                    }
+                } elseif ($houseId !== null && $user->isFlockman()) {
+                    if (! $user->assignedHouses()->whereKey($houseId)->exists()) {
+                        $validator->errors()->add(
+                            'poultry_house_id',
+                            'You are not assigned to this poultry house.',
+                        );
+                    }
                 }
             },
         ];

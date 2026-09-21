@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\VisitorController;
 use App\Http\Controllers\Api\PoultryHouseController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\WeightRecordController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -110,6 +111,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('/visitors/scan', [VisitorController::class, 'scan']);
         Route::get('/visitors/{visitor}', [VisitorController::class, 'show']);
         Route::patch('/visitors/{visitor}/check-out', [VisitorController::class, 'checkOut']);
+
+        // Weight recording (operational only; no pricing/revenue fields).
+        Route::get('/weight-records', [WeightRecordController::class, 'index']);
+        Route::post('/weight-records', [WeightRecordController::class, 'store']);
 
         // Reports (JSON preview + PDF export).
         Route::get('/reports/types', [ReportController::class, 'types']);

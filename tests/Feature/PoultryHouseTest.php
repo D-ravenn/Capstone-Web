@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\PoultryBatch;
 use App\Models\PoultryHouse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -159,5 +160,67 @@ class PoultryHouseTest extends TestCase
         $this->actingAs($secretary, 'sanctum')
             ->patchJson("/api/poultry-houses/{$house->id}/archive")
             ->assertForbidden();
+    }
+
+    public function test_creating_a_house_redirects_to_edit_with_place_batch_action(): void
+    {
+        $manager = User::factory()->manager()->create();
+
+        $response = $this->actingAs($manager)
+            ->post(route('web.poultry-houses.store'), [
+                'name' => 'House North',
+                'capacity' => '25000',
+                'status' => 'active',
+            ]);
+
+        $house = PoultryHouse::query()->where('name', 'House North')->firstOrFail();
+
+        $response->assertRedirect(route('web.poultry-houses.edit', $house));
+
+        $this->actingAs($manager)
+            ->get(route('web.poultry-houses.edit', $house))
+            ->assertOk()
+            ->assertSee('Place batch in this house')
+            ->assertSee('Assigned flockmen');
+    }
+
+    public function test_empty_house_card_offers_add_batch(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $house = PoultryHouse::factory()->create(['name' => 'Empty House']);
+
+        $this->actingAs($manager)
+            ->get(route('web.poultry-houses.index'))
+            ->assertOk()
+            ->assertSee('Add batch')
+            ->assertSee(route('web.poultry-batches.create', ['house' => $house->id], false));
+    }
+
+    public function test_occupied_house_does_not_offer_add_batch_on_card(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $house = PoultryHouse::factory()->create(['name' => 'Occupied House']);
+        PoultryBatch::factory()->create(['poultry_house_id' => $house->id]);
+
+        $this->actingAs($manager)
+            ->get(route('web.poultry-houses.index'))
+            ->assertOk()
+            ->assertDontSee('Add batch');
+    }
+
+    public function test_batch_create_preselects_house_from_query(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $house = PoultryHouse::factory()->create(['name' => 'House Preselect']);
+
+        $html = $this->actingAs($manager)
+            ->get(route('web.poultry-batches.create', ['house' => $house->id]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<option[^>]*value="'.$house->id.'"[^>]*selected/i',
+            $html,
+        );
     }
 }

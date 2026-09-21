@@ -119,4 +119,34 @@ class FarmObservationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data');
     }
+
+    public function test_api_returns_observed_signs_when_recorded(): void
+    {
+        $batch = PoultryBatch::factory()->create();
+        $flockman = $this->assignedFlockman($batch);
+        $signs = ['Piang', 'Sipon', 'Sneezing'];
+
+        $this->actingAs($flockman, 'sanctum')->postJson('/api/farm-observations', [
+            'poultry_batch_id' => $batch->id,
+            'observation' => 'Birds showing mild respiratory signs.',
+            'environmental_conditions' => 'Normal',
+            'observed_signs' => $signs,
+            'record_date' => now()->toDateString(),
+        ])->assertCreated()
+            ->assertJsonPath('observation.observed_signs', $signs);
+    }
+
+    public function test_api_returns_null_observed_signs_when_not_recorded(): void
+    {
+        $batch = PoultryBatch::factory()->create();
+        $flockman = $this->assignedFlockman($batch);
+
+        $this->actingAs($flockman, 'sanctum')->postJson('/api/farm-observations', [
+            'poultry_batch_id' => $batch->id,
+            'observation' => 'Routine check, no signs noted.',
+            'environmental_conditions' => 'Normal',
+            'record_date' => now()->toDateString(),
+        ])->assertCreated()
+            ->assertJsonPath('observation.observed_signs', null);
+    }
 }

@@ -30,10 +30,12 @@ app = FastAPI(
 
 _model = None
 _model_mode = "mock"
+_model_load_error: str | None = None
 
 
 def _try_load_model() -> None:
-    global _model, _model_mode
+    global _model, _model_mode, _model_load_error
+    _model_load_error = None
     if not MODEL_PATH.exists():
         _model = None
         _model_mode = "mock"
@@ -43,9 +45,10 @@ def _try_load_model() -> None:
 
         _model = tf.keras.models.load_model(MODEL_PATH)
         _model_mode = "keras"
-    except Exception:
+    except Exception as exc:  # noqa: BLE001
         _model = None
         _model_mode = "mock"
+        _model_load_error = str(exc)
 
 
 _try_load_model()
@@ -79,12 +82,15 @@ def _predict_probs(image_bytes: bytes) -> tuple[np.ndarray, str]:
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    return {
+    payload: dict[str, Any] = {
         "status": "ok",
         "mode": _model_mode,
         "classes": CLASSES,
         "model_path_exists": MODEL_PATH.exists(),
     }
+    if _model_load_error:
+        payload["model_load_error"] = _model_load_error
+    return payload
 
 
 @app.post("/predict")

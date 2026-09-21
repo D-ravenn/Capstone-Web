@@ -78,4 +78,31 @@ class OfflineSyncParityTest extends TestCase
             'quantity' => 5,
         ]);
     }
+
+    public function test_sync_pull_includes_weight_records_for_manager(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $batch = PoultryBatch::factory()->create();
+        app(\App\Services\WeightPricingService::class)->ensureDefaults();
+
+        $record = \App\Models\WeightRecord::query()->create([
+            'poultry_batch_id' => $batch->id,
+            'record_date' => now()->toDateString(),
+            'avg_weight_kg' => 1.75,
+            'birds_weighed' => 40,
+            'estimated_total_kg' => 70,
+            'weight_category' => '1.5 – 2 kg',
+            'recorded_by' => $manager->id,
+            'client_uuid' => 'pull-weight-1',
+        ]);
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/sync/pull?device_id=weight-pull')
+            ->assertOk();
+
+        $ids = collect($response->json('data.weight_records'))->pluck('id');
+        $this->assertTrue($ids->contains($record->id));
+        $this->assertArrayNotHasKey('price_per_kg', $response->json('data.weight_records.0'));
+        $this->assertArrayNotHasKey('projected_revenue', $response->json('data.weight_records.0'));
+    }
 }

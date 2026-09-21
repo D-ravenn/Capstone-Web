@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\NotificationPriority;
 use App\Enums\NotificationType;
 use App\Models\AppNotification;
 use App\Models\User;
@@ -24,7 +25,7 @@ class SidebarBadgeTest extends TestCase
         ]);
         AppNotification::factory()->create([
             'user_id' => $manager->id,
-            'type' => NotificationType::MissingMedicine,
+            'type' => NotificationType::MissingFeed,
         ]);
         AppNotification::factory()->create([
             'user_id' => $manager->id,
@@ -40,11 +41,11 @@ class SidebarBadgeTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('nav-badge', false);
-        $response->assertSee('aria-label="Notifications, 3 pending"', false);
-        $response->assertSee('aria-label="Mortality Records, 1 pending"', false);
-        $response->assertSee('aria-label="Medicine Records, 1 pending"', false);
-        $response->assertSee('aria-label="Inventory, 1 pending"', false);
-        $response->assertDontSee('aria-label="Visitors (QR), 1 pending"', false);
+        $response->assertSee('aria-label="Notifications, 3 active unread alerts require attention"', false);
+        $response->assertSee('aria-label="Mortality Records, 1 mortality alert requiring attention"', false);
+        $response->assertSee('aria-label="Feed Records, 1 feed record requiring attention"', false);
+        $response->assertSee('aria-label="Inventory, 1 inventory item needs restocking"', false);
+        $response->assertDontSee('aria-label="Visitors (QR), 1 visitor', false);
     }
 
     public function test_sidebar_badge_service_groups_unread_by_module(): void
@@ -82,7 +83,7 @@ class SidebarBadgeTest extends TestCase
         $this->actingAs($manager)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('aria-label="Visitors (QR), 2 pending"', false);
+            ->assertSee('aria-label="Visitors (QR), 2 visitors currently checked in"', false);
     }
 
     public function test_marking_all_read_clears_sidebar_badges(): void
@@ -100,7 +101,33 @@ class SidebarBadgeTest extends TestCase
         $this->actingAs($manager)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertDontSee('aria-label="Notifications, 1 pending"', false);
+            ->assertDontSee('aria-label="Notifications, 1 active unread alert requires attention"', false);
+    }
+
+    public function test_informational_notifications_do_not_inflate_prominent_badge(): void
+    {
+        $manager = User::factory()->manager()->create();
+
+        AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::VisitorCheckIn,
+        ]);
+        AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::MissingMedicine,
+            'priority' => NotificationPriority::Informational,
+        ]);
+        AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::MortalityAlert,
+        ]);
+
+        $counts = app(SidebarBadgeService::class)->unreadCountsFor($manager);
+
+        $this->assertSame(1, $counts['notifications']);
+        $this->assertSame(1, $counts['mortality']);
+        $this->assertSame(0, $counts['medicine']);
+        $this->assertSame(0, $counts['visitors']);
     }
 
     public function test_api_badges_endpoint_returns_module_counts(): void

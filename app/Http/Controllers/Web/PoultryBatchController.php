@@ -65,14 +65,22 @@ class PoultryBatchController extends Controller
             return $redirect;
         }
 
+        $houses = PoultryHouse::query()
+            ->with('flockmen')
+            ->notArchived()
+            ->orderBy('name')
+            ->get()
+            ->unique(fn ($h) => strtolower($h->name))
+            ->values();
+
+        $selectedHouseId = $request->integer('house');
+        if ($selectedHouseId && ! $houses->contains('id', $selectedHouseId)) {
+            $selectedHouseId = 0;
+        }
+
         return view('web.poultry-batches.create', [
-            'houses' => PoultryHouse::query()
-                ->with('flockmen')
-                ->notArchived()
-                ->orderBy('name')
-                ->get()
-                ->unique(fn ($h) => strtolower($h->name))
-                ->values(),
+            'houses' => $houses,
+            'selectedHouseId' => $selectedHouseId ?: null,
         ]);
     }
 
@@ -233,6 +241,10 @@ class PoultryBatchController extends Controller
     {
         if ($house->isArchived()) {
             return 'Archived poultry houses cannot receive new batches.';
+        }
+
+        if ($house->status === \App\Enums\HouseStatus::Maintenance) {
+            return 'Maintenance poultry houses cannot receive production batches.';
         }
 
         $hasGrowingBatch = $house->batches()

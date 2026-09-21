@@ -11,7 +11,7 @@ class DemoUsersSeeder extends Seeder
     public function run(): void
     {
         $users = [
-            ['Elena Vargas', 'manager@riameldemo.test', UserRole::Manager],
+            ['Demo Manager', 'manager@riameldemo.test', UserRole::Manager],
             ['Marco Dela Peña', 'secretary@riameldemo.test', UserRole::Secretary],
             ['Andres Cruz', 'flockman01@riameldemo.test', UserRole::Flockman],
             ['Benito Santos', 'flockman02@riameldemo.test', UserRole::Flockman],
@@ -27,7 +27,7 @@ class DemoUsersSeeder extends Seeder
         ];
 
         foreach ($users as [$name, $email, $role]) {
-            User::query()->updateOrCreate(['email' => $email], [
+            User::query()->firstOrCreate(['email' => $email], [
                 'name' => $name, 'password' => 'Password123!', 'role' => $role, 'is_active' => true,
             ]);
         }

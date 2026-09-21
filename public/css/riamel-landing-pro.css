@@ -323,14 +323,22 @@
 }
 
 .landing-footer-brand .footer-logo {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.12);
+    background: #ffee31;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #fff;
+    color: #006837;
+    overflow: hidden;
+}
+
+.landing-footer-brand .footer-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .landing-footer-brand h4 {

@@ -35,7 +35,7 @@
 .confirm-dialog__panel h2 {
     margin: 0 0 0.5rem;
     font-size: 1.15rem;
-    color: var(--primary, #1b5e20);
+    color: var(--primary, #006837);
 }
 
 .confirm-dialog__panel p {
@@ -85,7 +85,7 @@
     top: 2rem;
     border: none;
     background: transparent;
-    color: var(--primary-mid, #2e7d32);
+    color: var(--primary-mid, #0a7a3e);
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
@@ -102,11 +102,31 @@
 .password-meter.weak { color: #c62828; }
 .password-meter.fair { color: #ef6c00; }
 .password-meter.good { color: #558b2f; }
-.password-meter.strong { color: #1b5e20; }
+.password-meter.strong { color: #006837; }
 
 .notif-row-unread td {
     background: #f1f8f4 !important;
-    border-left: 3px solid #2e7d32;
+    border-left: 3px solid #006837;
 }
 
-.notif-row-unread strong { color: var(--primary, #1b5e20); }
+.notif-row-unread strong { color: var(--primary, #006837); }
+
+.notifications-table .notifications-when {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.875rem;
+}
+
+.notifications-actions {
+    white-space: nowrap;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.notifications-filters {
+    flex-wrap: wrap;
+    row-gap: 0.65rem;
+}

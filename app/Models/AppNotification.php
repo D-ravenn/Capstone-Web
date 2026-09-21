@@ -91,6 +91,75 @@ class AppNotification extends Model
         return $this->isRead() ? 'Read' : 'Unread';
     }
 
+    public function readStatusLabel(): string
+    {
+        return $this->isRead() ? 'Read' : 'Unread';
+    }
+
+    public function categoryLabel(): string
+    {
+        return $this->type instanceof NotificationType
+            ? $this->type->categoryLabel()
+            : 'System';
+    }
+
+    /**
+     * Compact farm-timezone presentation for the Notifications WHEN column.
+     */
+    public function formattedWhen(): string
+    {
+        if ($this->created_at === null) {
+            return '—';
+        }
+
+        return $this->created_at
+            ->timezone(FarmSetting::timezone())
+            ->format('M j, Y · g:i A');
+    }
+
+    /**
+     * Contextual destination for actionable notifications, or null when none exists.
+     */
+    public function actionUrl(): ?string
+    {
+        if (! $this->type instanceof NotificationType) {
+            return null;
+        }
+
+        $data = is_array($this->data) ? $this->data : [];
+
+        return match ($this->type) {
+            NotificationType::MissingFeed => route('web.feed-records.index'),
+            NotificationType::MissingMedicine => route('web.medicine-records.index'),
+            NotificationType::MissingEnvironmental,
+            NotificationType::EnvironmentalAlert => route('web.observations.index'),
+            NotificationType::LowStock,
+            NotificationType::CriticalStock,
+            NotificationType::ExpiringInventory => isset($data['inventory_item_id'])
+                ? route('web.inventory.show', $data['inventory_item_id'])
+                : route('web.inventory.index', ['low_stock' => 1]),
+            NotificationType::ApprovalRequest,
+            NotificationType::ApprovalResolved => route('web.users.index'),
+            NotificationType::DiseaseScreeningAlert => isset($data['disease_detection_id'])
+                ? route('web.disease-detection.show', $data['disease_detection_id'])
+                : route('web.disease-detection.index'),
+            NotificationType::HarvestAge,
+            NotificationType::BatchReminder => $this->poultry_batch_id
+                ? route('web.poultry-batches.show', $this->poultry_batch_id)
+                : route('web.poultry-batches.index'),
+            NotificationType::VisitorCheckIn,
+            NotificationType::VisitorOverstay,
+            NotificationType::VisitorSanitation => isset($data['visitor_id'])
+                ? route('web.visitors.show', $data['visitor_id'])
+                : route('web.visitors.index'),
+            NotificationType::MortalityAlert,
+            NotificationType::MortalitySpike => isset($data['mortality_record_id'])
+                ? route('web.mortality.show', $data['mortality_record_id'])
+                : route('web.mortality.index'),
+            NotificationType::System => null,
+        };
+    }
+
     public function markAsRead(): void
     {
         if ($this->read_at === null) {

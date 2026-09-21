@@ -56,6 +56,7 @@ class ObservationController extends Controller
 
         return view('web.observations.create', [
             'batches' => PoultryBatch::query()->growing()->with('house')->orderByDesc('arrival_date')->get(),
+            'healthTerms' => \App\Support\FarmHealthTerms::defaults(),
         ]);
     }
 

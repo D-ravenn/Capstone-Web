@@ -3,5 +3,5 @@ uvicorn[standard]>=0.27
 pillow>=10.0
 numpy>=1.26
 python-multipart>=0.0.9
-# Optional: install when you have a trained .keras model
-# tensorflow>=2.15
+# Trained model inference (Python 3.10–3.12). Use setup-windows.ps1 on Windows.
+tensorflow>=2.15; python_version < "3.13"

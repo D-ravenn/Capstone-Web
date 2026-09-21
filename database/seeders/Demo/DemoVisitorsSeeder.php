@@ -2,7 +2,6 @@
 
 namespace Database\Seeders\Demo;
 
-use App\Models\User;
 use App\Models\Visitor;
 use Database\Seeders\Support\DemoSignatureFactory;
 use Illuminate\Database\Seeder;
@@ -11,24 +10,44 @@ class DemoVisitorsSeeder extends Seeder
 {
     public function run(): void
     {
-        $secretary = User::query()->where('email', 'secretary@riameldemo.test')->firstOrFail();
+        $secretary = DemoContext::secretary();
         $context = new DemoContext();
-        $names = ['Liza Navarro', 'Ramon Lim', 'Grace Mercado', 'Paolo Fernandez', 'Mia Castillo', 'AgriSupply Driver'];
-        $purposes = ['Feed delivery', 'Veterinary visit', 'Equipment maintenance', 'Farm inspection', 'Biosecurity review'];
-        for ($i = 0; $i < 30; $i++) {
-            $date = $context->now->copy()->subDays(238 - ($i * 8));
-            $timeIn = $date->copy()->setTime(7 + ($i % 4), ($i * 7) % 50);
-            $checkedIn = $i === 29;
+        $people = [
+            ['Liza Navarro', 'Feed delivery', 'KIA-4102'],
+            ['Ramon Lim', 'Vitarich field visit', 'TOY-2281'],
+            ['Grace Mercado', 'Equipment maintenance', 'FOT-8810'],
+            ['Paolo Fernandez', 'Farm inspection', null],
+            ['Mia Castillo', 'Biosecurity review', 'HYU-3304'],
+            ['AgriSupply Driver', 'Supply delivery', 'ISU-1944'],
+            ['Carlo Villanueva', 'Curtain repair quote', 'MIT-6720'],
+            ['Ana Robles', 'Manure pickup', 'ELC-5591'],
+        ];
+
+        foreach ($people as $i => [$name, $purpose, $vehicle]) {
+            $checkedIn = $i === 7;
+            $date = $checkedIn ? $context->now : $context->now->copy()->subDays(1 + $i);
+            $timeIn = $date->copy()->setTime(8 + ($i % 3), 10 + ($i * 4));
             $qr = Visitor::nextQrCode();
             Visitor::query()->create([
-                'visitor_name' => $names[$i % count($names)], 'vehicle_info' => $i % 3 === 0 ? null : 'KIA-'.(4100 + $i),
-                'purpose' => $purposes[$i % count($purposes)], 'visit_date' => $date->toDateString(),
-                'time_in' => $timeIn->format('H:i:s'), 'time_out' => $checkedIn ? null : $timeIn->copy()->addHours(1 + ($i % 3))->format('H:i:s'),
-                'qr_code' => $qr, 'qr_expires_at' => $checkedIn ? $context->now->copy()->addDay() : $date->copy()->addDay(),
-                'qr_active' => $checkedIn, 'sanitation_checklist' => ['foot_bath_completed' => true, 'hands_sanitized' => $i % 7 !== 0,
-                    'protective_gear_worn' => true, 'vehicle_disinfected' => $i % 5 !== 0],
-                'signature_path' => DemoSignatureFactory::store("visitor-{$i}"), 'registered_by' => $secretary->id,
-                'created_at' => $timeIn, 'updated_at' => $checkedIn ? $timeIn : $timeIn->copy()->addHours(2),
+                'visitor_name' => $name,
+                'vehicle_info' => $vehicle,
+                'purpose' => $purpose,
+                'visit_date' => $date->toDateString(),
+                'time_in' => $timeIn->format('H:i:s'),
+                'time_out' => $checkedIn ? null : $timeIn->copy()->addHours(1 + ($i % 2))->format('H:i:s'),
+                'qr_code' => $qr,
+                'qr_expires_at' => $checkedIn ? $context->now->copy()->addDay() : $date->copy()->addDay(),
+                'qr_active' => $checkedIn,
+                'sanitation_checklist' => [
+                    'foot_bath_completed' => true,
+                    'hands_sanitized' => true,
+                    'protective_gear_worn' => true,
+                    'vehicle_disinfected' => $vehicle !== null,
+                ],
+                'signature_path' => DemoSignatureFactory::store('visitor-'.$i),
+                'registered_by' => $secretary->id,
+                'created_at' => $timeIn,
+                'updated_at' => $checkedIn ? $timeIn : $timeIn->copy()->addHours(2),
             ]);
         }
     }

@@ -4,14 +4,14 @@
 @section('page_title', 'Add Poultry Batch')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Add poultry batch</h1>
-        <p class="page-subtitle">Register a new flock arrival. Flockman access follows the selected poultry house.</p>
-    </div>
-</div>
+<x-page.header title="Add poultry batch">
+    <x-slot:actions>
+        <a href="{{ route('web.poultry-batches.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="batch-create-form" class="btn btn-primary">Save batch</button>
+    </x-slot:actions>
+</x-page.header>
 
-<form method="POST" action="{{ route('web.poultry-batches.store') }}" class="form-page form-stack" data-loading data-loading-label="Saving batch…" data-guard-unsaved>
+<form id="batch-create-form" method="POST" action="{{ route('web.poultry-batches.store') }}" class="form-page form-stack" data-loading data-loading-label="Saving batch…" data-guard-unsaved>
     @csrf
 
     <x-form.section title="Batch information" description="House, breed, and arrival details.">
@@ -19,7 +19,7 @@
             <x-form.field label="Poultry house" name="poultry_house_id" type="select" required>
                 <option value="">Select house</option>
                 @foreach ($houses as $house)
-                    <option value="{{ $house->id }}" @selected(old('poultry_house_id') == $house->id)>
+                    <option value="{{ $house->id }}" @selected((string) old('poultry_house_id', $selectedHouseId ?? null) === (string) $house->id)>
                         {{ $house->name }} (capacity {{ number_format($house->capacity) }})
                     </option>
                 @endforeach
@@ -54,13 +54,6 @@
     <x-form.section title="Additional information">
         <x-form.field label="Remarks" name="remarks" type="textarea" placeholder="Operational notes for this batch" :value="old('remarks')" />
     </x-form.section>
-
-    <div class="form-actions" style="border-top:none;padding-top:0;">
-        <a href="{{ route('web.poultry-batches.index') }}" class="btn btn-outline">Cancel</a>
-        <button type="submit" class="btn btn-primary">
-            Save batch
-        </button>
-    </div>
 </form>
 
 @php

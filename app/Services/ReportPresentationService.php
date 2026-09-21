@@ -25,11 +25,11 @@ class ReportPresentationService
     $summary = $report['summary'] ?? [];
     $filters = $report['filters'] ?? [];
 
-    $columns = $this->columnsFor($type, $rows);
-    $cards = $this->summaryCardsFor($type, $summary, $rows);
-    $charts = $this->chartsFor($type, $summary, $rows);
-    $insights = $this->insightsFor($type, $summary, $rows);
-    $sections = $this->sectionsFor($type, $summary, $rows);
+    $columns = $this->columnsFor($type, $rows, $user);
+    $cards = $this->summaryCardsFor($type, $summary, $rows, $user);
+    $charts = $this->chartsFor($type, $summary, $rows, $user);
+    $insights = $this->insightsFor($type, $summary, $rows, $user);
+    $sections = $this->sectionsFor($type, $summary, $rows, $user);
     $reportId = $this->reportId();
     $verificationCode = strtoupper(substr(hash_hmac(
       'sha256',
@@ -141,7 +141,7 @@ class ReportPresentationService
    * @param  Collection<int, array<string, mixed>>  $rows
    * @return array<int, array{key: string, label: string, type: string}>
    */
-  private function columnsFor(string $type, Collection $rows): array
+  private function columnsFor(string $type, Collection $rows, ?User $user = null): array
   {
     if ($rows->isEmpty()) {
       return [];
@@ -149,7 +149,7 @@ class ReportPresentationService
 
     $first = (array) $rows->first();
     $types = $this->columnTypesFor($type);
-    $visible = $this->visibleColumnsFor($type, array_keys($first));
+    $visible = $this->visibleColumnsFor($type, array_keys($first), $user);
 
     return collect($visible)
       ->map(fn (string $key) => [
@@ -165,18 +165,31 @@ class ReportPresentationService
    * @param  array<int, string>  $available
    * @return array<int, string>
    */
-  private function visibleColumnsFor(string $type, array $available): array
+  private function visibleColumnsFor(string $type, array $available, ?User $user = null): array
   {
+    $canViewFinance = $user?->canViewConfidentialFinance() ?? true;
+
     $preferred = match ($type) {
       'mortality' => ['record_date', 'batch_code', 'house_name', 'death_count', 'cause', 'recorded_by', 'photo_count'],
-      'batch-performance', 'comparative' => [
-        'batch_code', 'breed', 'house_name', 'age_days', 'bird_count', 'current_population',
-        'mortality_rate_percent', 'feed_consumed', 'avg_weight_kg', 'net_profit', 'performance_badge',
-      ],
-      'weight' => [
-        'record_date', 'batch_code', 'house_name', 'sample_size', 'avg_weight_kg',
-        'estimated_total_kg', 'price_per_kg', 'projected_revenue', 'weight_category',
-      ],
+      'batch-performance', 'comparative' => $canViewFinance
+        ? [
+          'batch_code', 'breed', 'house_name', 'age_days', 'bird_count', 'current_population',
+          'mortality_rate_percent', 'feed_consumed', 'avg_weight_kg', 'net_profit', 'performance_badge',
+        ]
+        : [
+          'batch_code', 'breed', 'house_name', 'age_days', 'bird_count', 'current_population',
+          'birds_sold', 'harvest_recovery_count', 'mortality_rate_percent', 'feed_consumed',
+          'avg_weight_kg', 'performance_badge',
+        ],
+      'weight' => $canViewFinance
+        ? [
+          'record_date', 'batch_code', 'house_name', 'sample_size', 'avg_weight_kg',
+          'estimated_total_kg', 'price_per_kg', 'projected_revenue', 'weight_category',
+        ]
+        : [
+          'record_date', 'batch_code', 'house_name', 'sample_size', 'avg_weight_kg',
+          'estimated_total_kg', 'weight_category',
+        ],
       'inventory', 'low-stock' => [
         'name', 'category', 'current_stock', 'reorder_level', 'critical_level',
         'days_remaining', 'unit', 'is_low_stock', 'is_critical', 'is_out_of_stock',
@@ -265,8 +278,10 @@ class ReportPresentationService
    * @param  Collection<int, array<string, mixed>>  $rows
    * @return array<int, array{label: string, value: string}>
    */
-  private function summaryCardsFor(string $type, array $summary, Collection $rows): array
+  private function summaryCardsFor(string $type, array $summary, Collection $rows, ?User $user = null): array
   {
+    $canViewFinance = $user?->canViewConfidentialFinance() ?? true;
+
     $definitions = match ($type) {
       'inventory', 'low-stock' => [
         ['key' => 'total_items', 'label' => 'Total stock items', 'type' => 'integer', 'fallback' => $rows->count()],
@@ -298,12 +313,18 @@ class ReportPresentationService
         ['key' => 'medicine_cost', 'label' => 'Recorded medicine expenses', 'type' => 'money'],
         ['key' => 'expiring_medicines', 'label' => 'Medicines nearing expiry', 'type' => 'integer'],
       ],
-      'weight' => [
-        ['key' => 'latest_avg_weight_kg', 'label' => 'Latest average weight', 'type' => 'weight'],
-        ['key' => 'highest_avg_weight_kg', 'label' => 'Highest weight', 'type' => 'weight'],
-        ['key' => 'lowest_avg_weight_kg', 'label' => 'Lowest weight', 'type' => 'weight'],
-        ['key' => 'projected_revenue', 'label' => 'Projected revenue', 'type' => 'money'],
-      ],
+      'weight' => $canViewFinance
+        ? [
+          ['key' => 'latest_avg_weight_kg', 'label' => 'Latest average weight', 'type' => 'weight'],
+          ['key' => 'highest_avg_weight_kg', 'label' => 'Highest weight', 'type' => 'weight'],
+          ['key' => 'lowest_avg_weight_kg', 'label' => 'Lowest weight', 'type' => 'weight'],
+          ['key' => 'projected_revenue', 'label' => 'Projected revenue', 'type' => 'money'],
+        ]
+        : [
+          ['key' => 'latest_avg_weight_kg', 'label' => 'Latest average weight', 'type' => 'weight'],
+          ['key' => 'highest_avg_weight_kg', 'label' => 'Highest weight', 'type' => 'weight'],
+          ['key' => 'lowest_avg_weight_kg', 'label' => 'Lowest weight', 'type' => 'weight'],
+        ],
       'environmental' => [
         ['key' => 'record_count', 'label' => 'Environmental records', 'type' => 'integer'],
       ],
@@ -666,7 +687,7 @@ class ReportPresentationService
    * @param  Collection<int, array<string, mixed>>  $rows
    * @return array<int, array<string, mixed>>
    */
-  private function sectionsFor(string $type, array $summary, Collection $rows): array
+  private function sectionsFor(string $type, array $summary, Collection $rows, ?User $user = null): array
   {
     if ($rows->isEmpty()) {
       return [];
@@ -678,7 +699,7 @@ class ReportPresentationService
       'environmental' => $this->environmentalRiskSection($rows),
       'visitors' => $this->biosecuritySection($summary, $rows),
       'expiring-inventory' => $this->expiryActionSection($rows),
-      'batch-performance', 'comparative' => $this->batchScorecardSections($rows),
+      'batch-performance', 'comparative' => $this->batchScorecardSections($rows, $user),
       'vitarich-revenue' => $this->vitarichOperationsSection($rows),
       'manure-revenue' => $this->manureRevenueSection($rows),
       'profit-summary', 'financial' => $this->financialSections($summary, $rows),
@@ -749,9 +770,11 @@ class ReportPresentationService
    * @param  Collection<int, array<string, mixed>>  $rows
    * @return array<int, array<string, mixed>>
    */
-  private function batchScorecardSections(Collection $rows): array
+  private function batchScorecardSections(Collection $rows, ?User $user = null): array
   {
-    return $rows->map(function ($row) {
+    $includeFinancial = $user?->canViewConfidentialFinance() ?? true;
+
+    return $rows->map(function ($row) use ($includeFinancial) {
       $metrics = [
         'Batch Information' => [
           'Batch code' => $row['batch_code'] ?? '—',
@@ -764,6 +787,7 @@ class ReportPresentationService
           'Initial birds' => ReportFormatter::population($row['bird_count'] ?? 0),
           'Current birds' => ReportFormatter::population($row['current_population'] ?? 0),
           'Birds sold' => ReportFormatter::population($row['birds_sold'] ?? 0),
+          'Harvest recovery' => ReportFormatter::population($row['harvest_recovery_count'] ?? 0),
           'Mortality' => ReportFormatter::population($row['mortality_count'] ?? 0),
         ],
         'Consumption' => [
@@ -771,18 +795,21 @@ class ReportPresentationService
           'Medicine' => ReportFormatter::quantity($row['medicine_usage'] ?? 0),
           'Recorded feed units per bird' => ReportFormatter::quantity($row['feed_per_bird'] ?? 0),
         ],
-        'Financial' => [
-          'Vitarich revenue' => ReportFormatter::money($row['vitarich_revenue'] ?? 0),
-          'Manure revenue' => ReportFormatter::money($row['manure_revenue'] ?? 0),
-          'Expenses' => ReportFormatter::money($row['expenses'] ?? 0),
-          'Net profit' => ReportFormatter::money($row['net_profit'] ?? 0),
-        ],
         'Performance Metrics' => [
           'Mortality rate' => ReportFormatter::percent($row['mortality_rate_percent'] ?? 0),
           'Average weight' => ReportFormatter::weight($row['avg_weight_kg'] ?? 0),
           'Performance badge' => $row['performance_badge'] ?? 'Average',
         ],
       ];
+
+      if ($includeFinancial) {
+        $metrics['Financial'] = [
+          'Vitarich revenue' => ReportFormatter::money($row['vitarich_revenue'] ?? 0),
+          'Manure revenue' => ReportFormatter::money($row['manure_revenue'] ?? 0),
+          'Expenses' => ReportFormatter::money($row['expenses'] ?? 0),
+          'Net profit' => ReportFormatter::money($row['net_profit'] ?? 0),
+        ];
+      }
 
       return [
         'title' => 'Batch Scorecard — '.($row['batch_code'] ?? 'Batch'),
@@ -938,7 +965,7 @@ class ReportPresentationService
    * @param  Collection<int, array<string, mixed>>  $rows
    * @return array<int, string>
    */
-  private function insightsFor(string $type, array $summary, Collection $rows): array
+  private function insightsFor(string $type, array $summary, Collection $rows, ?User $user = null): array
   {
     if ($rows->isEmpty()) {
       return ['No records were found for the selected filters. Adjust the report period or batch filter and regenerate.'];
@@ -1406,7 +1433,7 @@ class ReportPresentationService
    * @param  Collection<int, array<string, mixed>>  $rows
    * @return array<int, array<string, mixed>>
    */
-  private function chartsFor(string $type, array $summary, Collection $rows): array
+  private function chartsFor(string $type, array $summary, Collection $rows, ?User $user = null): array
   {
     if ($rows->isEmpty()) {
       return [];

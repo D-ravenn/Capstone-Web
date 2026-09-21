@@ -7,6 +7,7 @@ use App\Enums\FinancialEntryType;
 use App\Enums\RevenueCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
+use App\Http\Controllers\Web\Concerns\EnforcesFinancialAccess;
 use App\Http\Controllers\Web\Concerns\ResolvesPageSize;
 use App\Http\Requests\Finance\StoreExpenseRequest;
 use App\Http\Requests\Finance\StoreRevenueRequest;
@@ -20,6 +21,7 @@ use Illuminate\View\View;
 class FinanceController extends Controller
 {
     use BlocksFlockmanAccess;
+    use EnforcesFinancialAccess;
     use ResolvesPageSize;
 
     public function __construct(
@@ -29,6 +31,10 @@ class FinanceController extends Controller
     public function index(Request $request): View|RedirectResponse
     {
         if ($redirect = $this->blockFlockman($request)) {
+            return $redirect;
+        }
+
+        if ($redirect = $this->blockConfidentialFinance($request)) {
             return $redirect;
         }
 
@@ -63,9 +69,20 @@ class FinanceController extends Controller
             return $redirect;
         }
 
+        $user = $request->user();
+        if (! $user?->canRecordOperationalRevenue()) {
+            return redirect()->route('dashboard')->with('error', 'You are not allowed to record revenue.');
+        }
+
+        $categories = $user->canRecordVitarichSettlement()
+            ? RevenueCategory::cases()
+            : RevenueCategory::secretaryRecordable();
+
         return view('web.finance.create-revenue', [
-            'categories' => RevenueCategory::cases(),
+            'categories' => $categories,
             'batches' => PoultryBatch::query()->orderByDesc('arrival_date')->limit(50)->get(),
+            'manureDefaultUnitPrice' => \App\Models\FarmSetting::manureDefaultUnitPrice(),
+            'cancelRoute' => $user->canViewConfidentialFinance() ? 'web.finance.index' : 'dashboard',
         ]);
     }
 
@@ -81,7 +98,11 @@ class FinanceController extends Controller
             'recorded_by' => $request->user()->id,
         ]);
 
-        return redirect()->route('web.finance.index')
+        $redirectRoute = $request->user()->canViewConfidentialFinance()
+            ? 'web.finance.index'
+            : 'dashboard';
+
+        return redirect()->route($redirectRoute)
             ->with('success', 'Revenue entry recorded.');
     }
 
@@ -91,8 +112,13 @@ class FinanceController extends Controller
             return $redirect;
         }
 
+        if (! $request->user()?->canRecordExpenses()) {
+            return redirect()->route('dashboard')->with('error', 'You are not allowed to record expenses.');
+        }
+
         return view('web.finance.create-expense', [
             'categories' => ExpenseCategory::cases(),
+            'cancelRoute' => $request->user()->canViewConfidentialFinance() ? 'web.finance.index' : 'dashboard',
         ]);
     }
 
@@ -108,7 +134,11 @@ class FinanceController extends Controller
             'recorded_by' => $request->user()->id,
         ]);
 
-        return redirect()->route('web.finance.index')
+        $redirectRoute = $request->user()->canViewConfidentialFinance()
+            ? 'web.finance.index'
+            : 'dashboard';
+
+        return redirect()->route($redirectRoute)
             ->with('success', 'Expense entry recorded.');
     }
 }

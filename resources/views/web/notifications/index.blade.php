@@ -4,14 +4,23 @@
 @section('page_title', 'Notifications')
 
 @section('content')
+@php
+    $filterBase = array_filter([
+        'read' => ($read ?? 'all') !== 'all' ? ($read ?? null) : null,
+        'priority' => $priority ?: null,
+        'type' => $type ?: null,
+        'per_page' => request('per_page'),
+    ], fn ($v) => $v !== null && $v !== '');
+@endphp
+
 <div class="page-header">
     <div>
         <h1>Notifications</h1>
-        <p class="page-subtitle">Action-required alerts only</p>
+        <p class="page-subtitle">Operational alerts and notifications</p>
     </div>
     <form method="POST" action="{{ route('web.notifications.read-all') }}"
           data-confirm-title="Mark all as read?"
-          data-confirm-message="All active notifications will be marked as read."
+          data-confirm-message="Active notifications will be marked as read. Underlying farm conditions are not resolved."
           data-confirm-ok="Mark all read">
         @csrf
         @method('PATCH')
@@ -19,16 +28,26 @@
     </form>
 </div>
 
-<div class="card">
+<div class="card notifications-page">
+    <nav class="filter-tabs" aria-label="Notification state">
+        <a href="{{ route('web.notifications.index', array_merge($filterBase, ['state' => 'active'])) }}"
+           class="{{ ($state ?? 'active') === 'active' ? 'is-active' : '' }}">Active</a>
+        <a href="{{ route('web.notifications.index', array_merge($filterBase, ['state' => 'archived'])) }}"
+           class="{{ ($state ?? '') === 'archived' ? 'is-active' : '' }}">Archived</a>
+        <a href="{{ route('web.notifications.index', array_merge($filterBase, ['state' => 'all'])) }}"
+           class="{{ ($state ?? '') === 'all' ? 'is-active' : '' }}">All</a>
+    </nav>
+
     <div class="list-filter-row">
-        <form method="GET" class="filters filters--inline">
+        <form method="GET" class="filters filters--inline notifications-filters">
+            <input type="hidden" name="state" value="{{ $state ?? 'active' }}">
             <input type="hidden" name="per_page" value="{{ request('per_page', $notifications->perPage()) }}">
             <div class="field">
-                <label for="status">Status</label>
-                <select id="status" name="status">
-                    <option value="active" @selected(($status ?? 'active') === 'active')>Active</option>
-                    <option value="unread" @selected(($status ?? '') === 'unread')>Unread</option>
-                    <option value="archived" @selected(($status ?? '') === 'archived')>Archived</option>
+                <label for="read">Read status</label>
+                <select id="read" name="read">
+                    <option value="all" @selected(($read ?? 'all') === 'all')>All</option>
+                    <option value="unread" @selected(($read ?? '') === 'unread')>Unread</option>
+                    <option value="read" @selected(($read ?? '') === 'read')>Read</option>
                 </select>
             </div>
             <div class="field">
@@ -40,6 +59,15 @@
                     <option value="informational" @selected(($priority ?? '') === 'informational')>Informational</option>
                 </select>
             </div>
+            <div class="field">
+                <label for="type">Type</label>
+                <select id="type" name="type">
+                    <option value="">All types</option>
+                    @foreach ($typeOptions as $value => $label)
+                        <option value="{{ $value }}" @selected(($type ?? '') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
             <button type="submit" class="btn btn-primary">Apply filters</button>
         </form>
 
@@ -49,37 +77,39 @@
     </div>
 
     <div class="table-wrap">
-        <table class="data">
+        <table class="data notifications-table">
             <thead>
                 <tr>
                     <x-table.row-number-header />
-                    <th></th>
+                    <th>Type</th>
                     <th>When</th>
                     <th>Priority</th>
                     <th>Title / Description</th>
                     <th>House</th>
                     <th>Batch</th>
-                    <th>Status</th>
-                    <th></th>
+                    <th>Read status</th>
+                    <th aria-label="Actions"></th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($notifications as $notification)
+                    @php
+                        $actionUrl = $notification->actionUrl();
+                        $p = $notification->priority?->value ?? 'informational';
+                    @endphp
                     <tr class="{{ $notification->isRead() ? '' : 'notif-row-unread' }}">
                         <x-table.row-number :paginator="$notifications" :loop="$loop" />
                         <td>
-                            @php $icon = $notification->icon ?? $notification->type->icon(); @endphp
-                            <span class="badge badge-info" title="{{ $icon }}">{{ strtoupper(substr($icon, 0, 3)) }}</span>
+                            <span class="badge badge-muted">{{ $notification->categoryLabel() }}</span>
                         </td>
-                        <td>{{ $notification->created_at?->format('Y-m-d H:i') }}</td>
+                        <td class="notifications-when">{{ $notification->formattedWhen() }}</td>
                         <td>
-                            @php $p = $notification->priority?->value ?? 'informational'; @endphp
                             @if ($p === 'critical')
-                                <span class="badge badge-danger">Critical</span>
+                                <span class="status-dot status-dot--critical">Critical</span>
                             @elseif ($p === 'warning')
-                                <span class="badge badge-warning">Warning</span>
+                                <span class="status-dot status-dot--warning">Warning</span>
                             @else
-                                <span class="badge badge-info">Informational</span>
+                                <span class="status-dot status-dot--info">Informational</span>
                             @endif
                         </td>
                         <td>
@@ -88,8 +118,20 @@
                         </td>
                         <td>{{ $notification->poultryHouse?->name ?? '—' }}</td>
                         <td>{{ $notification->poultryBatch?->batch_code ?? '—' }}</td>
-                        <td>{{ $notification->statusLabel() }}</td>
-                        <td style="white-space:nowrap;">
+                        <td>
+                            @if ($notification->isArchived())
+                                <span class="status-dot status-dot--muted">Archived</span>
+                                <div class="muted" style="font-size:0.75rem;">{{ $notification->readStatusLabel() }}</div>
+                            @elseif ($notification->isRead())
+                                <span class="status-dot status-dot--read">Read</span>
+                            @else
+                                <span class="status-dot status-dot--unread">Unread</span>
+                            @endif
+                        </td>
+                        <td class="table-actions notifications-actions">
+                            @if ($actionUrl)
+                                <a href="{{ $actionUrl }}" class="btn btn-outline btn-sm">Open</a>
+                            @endif
                             @unless ($notification->isRead())
                                 <form method="POST" action="{{ route('web.notifications.read', $notification) }}" style="display:inline;">
                                     @csrf
@@ -119,5 +161,11 @@
             </tbody>
         </table>
     </div>
+
+    @if ($notifications->hasPages())
+        <div class="pagination-wrap">
+            {{ $notifications->links() }}
+        </div>
+    @endif
 </div>
 @endsection

@@ -270,6 +270,7 @@ class NotificationService
                 NotificationType::BatchReminder,
                 NotificationType::MissingMedicine,
                 NotificationType::MissingEnvironmental,
+                NotificationType::MissingWeight,
                 NotificationType::HarvestAge,
             ],
             function ($query) use ($poultryBatchId) {
@@ -382,55 +383,54 @@ class NotificationService
     {
         $record->loadMissing('batch.house');
         $batch = $record->batch;
-        $batchCode = $batch?->batch_code ?? '#'.$record->poultry_batch_id;
-        $houseId = $batch?->poultry_house_id;
-        $houseName = $batch?->house?->name ?? 'Unknown house';
-        $threshold = FarmSetting::mortalityThreshold();
-
-        if ($record->death_count >= $threshold) {
-            $this->notifyManagersAndSecretaries(
-                NotificationType::MortalityAlert,
-                'Mortality threshold exceeded',
-                "{$houseName} recorded unusually high mortality today ({$record->death_count} death(s) for batch {$batchCode}).",
-                NotificationPriority::Critical,
-                $houseId,
-                $batch?->id,
-                [
-                    'mortality_record_id' => $record->id,
-                    'death_count' => $record->death_count,
-                ],
-                'mortality-threshold-'.$record->id,
-            );
+        if ($batch === null) {
+            return;
         }
 
-        $today = $record->record_date->toDateString();
-        $todayTotal = (int) MortalityRecord::query()
-            ->where('poultry_batch_id', $record->poultry_batch_id)
-            ->whereDate('record_date', $today)
-            ->sum('death_count');
+        $batchCode = $batch->batch_code ?? '#'.$record->poultry_batch_id;
+        $houseId = $batch->poultry_house_id;
+        $houseName = $batch->house?->name ?? 'Unknown house';
+        $threshold = FarmSetting::mortalitySustainedThreshold();
+        $requiredDays = FarmSetting::mortalitySustainedDays();
+        $endDate = $record->record_date->copy()->startOfDay();
 
-        $priorAvg = (float) MortalityRecord::query()
-            ->where('poultry_batch_id', $record->poultry_batch_id)
-            ->whereDate('record_date', '<', $today)
-            ->whereDate('record_date', '>=', $record->record_date->copy()->subDays(3))
-            ->avg('death_count');
+        for ($day = 0; $day < $requiredDays; $day++) {
+            $checkDate = $endDate->copy()->subDays($day);
+            $dailyTotal = (int) MortalityRecord::query()
+                ->where('poultry_batch_id', $batch->id)
+                ->whereDate('record_date', $checkDate)
+                ->sum('death_count');
 
-        if ($priorAvg > 0 && $todayTotal >= max($threshold, $priorAvg * 1.5)) {
-            $this->notifyManagersAndSecretaries(
-                NotificationType::MortalitySpike,
-                'Mortality spike detected',
-                "Batch {$batchCode} mortality spiked versus recent days (today {$todayTotal} vs recent average ".round($priorAvg, 1).').',
-                NotificationPriority::Critical,
-                $houseId,
-                $batch?->id,
-                [
-                    'today_total' => $todayTotal,
-                    'prior_average' => round($priorAvg, 2),
-                    'mortality_record_id' => $record->id,
-                ],
-                'mortality-spike-'.$record->poultry_batch_id.'-'.$today,
-            );
+            if ($dailyTotal < $threshold) {
+                $this->resolveMortalitySustainedAlert($batch->id);
+
+                return;
+            }
         }
+
+        $this->notifyManagersAndSecretaries(
+            NotificationType::MortalitySustained,
+            'Sustained high mortality',
+            "{$houseName} (batch {$batchCode}) recorded {$threshold}+ deaths per day for {$requiredDays} consecutive days. Contact the veterinarian to review the flock.",
+            NotificationPriority::Critical,
+            $houseId,
+            $batch->id,
+            [
+                'death_count' => $record->death_count,
+                'sustained_threshold' => $threshold,
+                'sustained_days' => $requiredDays,
+                'mortality_record_id' => $record->id,
+            ],
+            'mortality-sustained-'.$batch->id,
+        );
+    }
+
+    public function resolveMortalitySustainedAlert(int $poultryBatchId): void
+    {
+        $this->archiveActiveAlerts(NotificationType::MortalitySustained, function ($query) use ($poultryBatchId) {
+            $query->where('poultry_batch_id', $poultryBatchId)
+                ->where('data->dedupe_key', 'mortality-sustained-'.$poultryBatchId);
+        });
     }
 
     public function notifyEnvironmentalObservation(FarmObservation $observation): void
@@ -614,6 +614,27 @@ class NotificationService
                         null,
                         'missing-env-'.$batch->id.'-'.$today,
                     );
+                }
+
+                $weightInterval = FarmSetting::weightIntervalDays();
+                if ($batch->ageInDays() >= $weightInterval) {
+                    $lastWeight = $batch->latestWeightRecord();
+                    $daysSinceWeight = $lastWeight
+                        ? $lastWeight->record_date->diffInDays(FarmSetting::now()->startOfDay())
+                        : $batch->ageInDays();
+
+                    if ($daysSinceWeight >= $weightInterval) {
+                        $this->notifyManagersAndSecretaries(
+                            NotificationType::MissingWeight,
+                            'Weight record due',
+                            "Batch {$batch->batch_code} is due for weighing (farm schedule: every {$weightInterval} days).",
+                            NotificationPriority::Warning,
+                            $houseId,
+                            $batch->id,
+                            null,
+                            'missing-weight-'.$batch->id.'-'.$today,
+                        );
+                    }
                 }
 
                 if ($batch->ageInDays() >= $harvestAge) {

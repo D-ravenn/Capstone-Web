@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDiseaseDetectionRequest;
 use App\Http\Resources\DiseaseDetectionResource;
 use App\Models\DiseaseDetection;
+use App\Models\User;
 use App\Services\DiseaseDetectionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,8 +19,11 @@ class DiseaseDetectionController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $user = $request->user();
+
         $detections = DiseaseDetection::query()
             ->with(['house', 'batch', 'uploader'])
+            ->when($user->isFlockman(), fn ($query) => $this->scopeToAssignedFarmAreas($query, $user))
             ->when($request->filled('poultry_house_id'),
                 fn ($q) => $q->where('poultry_house_id', $request->integer('poultry_house_id')))
             ->when($request->filled('poultry_batch_id'),
@@ -62,8 +66,10 @@ class DiseaseDetectionController extends Controller
         ], 201);
     }
 
-    public function show(DiseaseDetection $disease_detection): JsonResponse
+    public function show(Request $request, DiseaseDetection $disease_detection): JsonResponse
     {
+        $this->authorizeDetectionAccess($request->user(), $disease_detection);
+
         return response()->json([
             'detection' => new DiseaseDetectionResource(
                 $disease_detection->load(['house', 'batch', 'uploader']),
@@ -71,8 +77,10 @@ class DiseaseDetectionController extends Controller
         ]);
     }
 
-    public function retry(DiseaseDetection $disease_detection): JsonResponse
+    public function retry(Request $request, DiseaseDetection $disease_detection): JsonResponse
     {
+        $this->authorizeDetectionAccess($request->user(), $disease_detection);
+
         $detection = $this->detectionService->retry($disease_detection);
 
         return response()->json([
@@ -83,5 +91,44 @@ class DiseaseDetectionController extends Controller
                 $detection->load(['house', 'batch', 'uploader']),
             ),
         ]);
+    }
+
+    /**
+     * Flockmen only see screenings for assigned houses or batches.
+     * Manager/Secretary are unscoped (all farm records).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\DiseaseDetection>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<\App\Models\DiseaseDetection>
+     */
+    private function scopeToAssignedFarmAreas($query, User $user)
+    {
+        $batchIds = $user->accessibleBatchIds();
+        $houseIds = $user->assignedHouses()->pluck('poultry_houses.id')->all();
+
+        return $query->where(function ($scoped) use ($batchIds, $houseIds) {
+            $scoped->whereIn('poultry_batch_id', $batchIds)
+                ->orWhereIn('poultry_house_id', $houseIds);
+        });
+    }
+
+    private function authorizeDetectionAccess(User $user, DiseaseDetection $detection): void
+    {
+        if (! $user->isFlockman()) {
+            return;
+        }
+
+        if ($detection->poultry_batch_id !== null) {
+            $detection->loadMissing('batch');
+            if ($detection->batch !== null && $user->canAccessBatch($detection->batch)) {
+                return;
+            }
+        }
+
+        if ($detection->poultry_house_id !== null
+            && $user->assignedHouses()->whereKey($detection->poultry_house_id)->exists()) {
+            return;
+        }
+
+        abort(403, 'You are not authorized to access this health screening.');
     }
 }

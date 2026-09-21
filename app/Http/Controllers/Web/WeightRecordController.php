@@ -2,17 +2,14 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Enums\FinancialEntryType;
-use App\Enums\RevenueCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
 use App\Http\Requests\PoultryBatch\HarvestBatchRequest;
 use App\Http\Requests\Weight\StoreWeightRecordRequest;
-use App\Models\FinancialTransaction;
 use App\Models\PoultryBatch;
-use App\Models\WeightRecord;
-use App\Services\NotificationService;
+use App\Services\HarvestBatchService;
 use App\Services\WeightPricingService;
+use App\Services\WeightRecordService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,7 +20,8 @@ class WeightRecordController extends Controller
 
     public function __construct(
         private readonly WeightPricingService $weightPricing,
-        private readonly NotificationService $notificationService,
+        private readonly WeightRecordService $weightRecords,
+        private readonly HarvestBatchService $harvestBatchService,
     ) {}
 
     public function create(Request $request, PoultryBatch $poultryBatch): View|RedirectResponse
@@ -53,20 +51,13 @@ class WeightRecordController extends Controller
             return back()->with('error', 'Weight can only be recorded for growing batches.');
         }
 
-        $avg = (float) $request->validated('avg_weight_kg');
-        $birds = $request->integer('birds_weighed') ?: $poultryBatch->current_population;
-        $category = $this->weightPricing->categoryLabel($avg);
-
-        WeightRecord::query()->create([
+        $this->weightRecords->create([
             'poultry_batch_id' => $poultryBatch->id,
             'record_date' => $request->validated('record_date'),
-            'avg_weight_kg' => $avg,
-            'birds_weighed' => $birds,
-            'estimated_total_kg' => round($avg * $birds, 2),
-            'weight_category' => $category,
+            'avg_weight_kg' => $request->validated('avg_weight_kg'),
+            'birds_weighed' => $request->validated('birds_weighed'),
             'remarks' => $request->validated('remarks'),
-            'recorded_by' => $request->user()->id,
-        ]);
+        ], $request->user());
 
         return redirect()->route('web.poultry-batches.show', $poultryBatch)
             ->with('success', 'Weight record saved.');
@@ -108,38 +99,9 @@ class WeightRecordController extends Controller
             return back()->with('error', 'Only growing batches can be harvested.');
         }
 
-        $validated = $request->validated();
-        $birds = (int) $validated['birds_harvested'];
-        $avgWeight = (float) $validated['avg_harvest_weight_kg'];
-        $totalKg = round($birds * $avgWeight, 2);
-        $pricePerKg = (float) ($validated['harvest_price_per_kg'] ?? $this->weightPricing->pricePerKg($avgWeight));
-        $revenue = round($totalKg * $pricePerKg, 2);
-
-        $poultryBatch->update([
-            'status' => \App\Enums\BatchStatus::Harvested,
-            'harvest_date' => $validated['harvest_date'],
-            'harvest_buyer' => $validated['harvest_buyer'] ?? 'Vitarich',
-            'birds_harvested' => $birds,
-            'avg_harvest_weight_kg' => $avgWeight,
-            'total_harvest_kg' => $totalKg,
-            'harvest_price_per_kg' => $pricePerKg,
-            'estimated_harvest_revenue' => $revenue,
-            'expected_harvest_date' => $poultryBatch->expected_harvest_date ?? $validated['harvest_date'],
-        ]);
-
-        FinancialTransaction::query()->create([
-            'entry_type' => FinancialEntryType::Revenue->value,
-            'category' => RevenueCategory::VitarichSales->value,
-            'amount' => $revenue,
-            'description' => "Vitarich harvest — {$poultryBatch->batch_code} ({$totalKg} kg @ ₱{$pricePerKg}/kg)",
-            'transaction_date' => $validated['harvest_date'],
-            'poultry_batch_id' => $poultryBatch->id,
-            'recorded_by' => $request->user()->id,
-        ]);
-
-        $this->notificationService->resolveBatchLifecycleAlerts($poultryBatch->id);
+        $this->harvestBatchService->harvest($poultryBatch, $request->validated());
 
         return redirect()->route('web.poultry-batches.show', $poultryBatch)
-            ->with('success', 'Batch harvested and Vitarich revenue recorded.');
+            ->with('success', 'Batch harvest recorded. Record Vitarich settlement separately under Finance when payment is confirmed.');
     }
 }

@@ -2,7 +2,7 @@
     <table class="report-header-table">
         <tr>
             <td class="logo-cell">
-                <img src="{{ public_path('images/riamel-logo.svg') }}" alt="Riamel">
+                <img src="{{ \App\Models\FarmSetting::logoPublicPath() }}" alt="Riamel">
             </td>
             <td>
                 <p class="brand-title">{{ $report['farm_name'] ?? 'Riamel Poultry Farm' }} Management System</p>

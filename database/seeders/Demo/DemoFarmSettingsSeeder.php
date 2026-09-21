@@ -10,6 +10,5 @@ class DemoFarmSettingsSeeder extends Seeder
     public function run(): void
     {
         FarmSetting::ensureDefaults();
-        FarmSetting::setValue('farm_name', 'Riamel Demo Farm');
     }
 }

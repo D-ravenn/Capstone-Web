@@ -8,7 +8,7 @@
     }
 
     const tooltipDefaults = {
-        backgroundColor: '#1b5e20',
+        backgroundColor: '#006837',
         padding: 14,
         cornerRadius: 10,
         titleFont: { size: 15, weight: '700', family: 'system-ui, sans-serif' },
@@ -189,7 +189,7 @@
                     labels: hs.labels,
                     datasets: [{
                         data: counts,
-                        backgroundColor: hs.colors || ['#16a34a', '#eab308', '#dc2626'],
+                        backgroundColor: hs.colors || ['#006837', '#ffee31', '#dc2626'],
                         borderWidth: 3,
                         borderColor: '#fff',
                         hoverOffset: 6,
@@ -206,6 +206,15 @@
                                     const value = Number(ctx.parsed || 0);
                                     const percent = total ? ((value / total) * 100).toFixed(1) : 0;
                                     return ` ${ctx.label}: ${value} (${percent}%)`;
+                                },
+                                afterBody(items) {
+                                    const label = items?.[0]?.label;
+                                    const details = (hs.details || []).filter((row) => {
+                                        const status = (row.status_label || row.status || '').toLowerCase();
+                                        return label && status === String(label).toLowerCase();
+                                    });
+                                    if (!details.length) return [];
+                                    return details.slice(0, 4).map((row) => `• ${row.summary}`);
                                 },
                             },
                         },

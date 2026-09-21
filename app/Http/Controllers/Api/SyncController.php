@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MortalityRecordResource;
+use App\Http\Resources\WeightRecordResource;
 use App\Models\FarmObservation;
 use App\Models\FeedRecord;
 use App\Models\MedicineRecord;
 use App\Models\MortalityRecord;
 use App\Models\OfflineSyncLog;
 use App\Models\PoultryBatch;
+use App\Models\WeightRecord;
 use App\Services\OfflineSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +66,22 @@ class SyncController extends Controller
             ->latest('id')
             ->limit(self::PULL_LIMIT);
 
+        // Weight recording is Manager/Secretary only (matches web + API routes).
+        $weightRecords = collect();
+        if (! $user->isFlockman()) {
+            $weightQuery = WeightRecord::query()
+                ->whereIn('poultry_batch_id', $batchIds)
+                ->with(['batch.house', 'recorder'])
+                ->latest('id')
+                ->limit(self::PULL_LIMIT);
+
+            if ($since !== null) {
+                $weightQuery->where('updated_at', '>=', $since);
+            }
+
+            $weightRecords = $weightQuery->get();
+        }
+
         if ($since !== null) {
             $feedQuery->where('updated_at', '>=', $since);
             $medicineQuery->where('updated_at', '>=', $since);
@@ -80,6 +98,7 @@ class SyncController extends Controller
             'medicine_records' => $medicineQuery->get(),
             'mortality_records' => MortalityRecordResource::collection($mortalityRecords)->resolve(),
             'farm_observations' => $observationQuery->get(),
+            'weight_records' => WeightRecordResource::collection($weightRecords)->resolve(),
         ];
 
         OfflineSyncLog::create([
@@ -97,6 +116,7 @@ class SyncController extends Controller
                 'medicine_records' => $payload['medicine_records']->count(),
                 'mortality_records' => $mortalityRecords->count(),
                 'farm_observations' => $payload['farm_observations']->count(),
+                'weight_records' => $weightRecords->count(),
                 'mortality_with_photos' => $mortalityRecords->where('images_count', '>', 0)->count(),
             ],
             'synced_at' => now(),
@@ -113,7 +133,7 @@ class SyncController extends Controller
         $validated = $request->validate([
             'device_id' => ['nullable', 'string', 'max:100'],
             'records' => ['required', 'array', 'max:100'],
-            'records.*.type' => ['required', 'string', 'in:feed,medicine,mortality,mortality_photos,observation'],
+            'records.*.type' => ['required', 'string', 'in:feed,medicine,mortality,mortality_photos,observation,weight'],
             'records.*.payload' => ['required', 'array'],
             'records.*.client_uuid' => ['nullable', 'string', 'max:100'],
         ]);

@@ -6,7 +6,7 @@
 <div class="page-shell">
     <x-page.header
         title="Users"
-        subtitle="Manage farm manager, secretary, and flockman accounts and approvals."
+        subtitle="Manage farm accounts and approvals."
     >
         <x-slot:actions>
             <a href="{{ route('web.users.create') }}" class="btn btn-primary">

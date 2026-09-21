@@ -5,21 +5,19 @@
 @section('content')
 <div class="auth-split">
     <aside class="auth-split-left">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="rgba(255,255,255,0.15)" style="margin-bottom:1.5rem;">
-            <path d="M12 3L4 9v12h16V9l-8-6zm0 2.2L18 10v9H6v-9l6-4.8z"/>
-        </svg>
-        <h1>Riamel Poultry Farm</h1>
+        <img
+            class="auth-brand-logo"
+            src="{{ $farmLogoUrl ?? asset('images/riamel-logo.jpg') }}"
+            alt="{{ $farmDisplayName ?? 'Riamel Poultry Farm' }}"
+            width="120"
+            height="120"
+        >
+        <h1>{{ $farmDisplayName ?? 'Riamel Poultry Farm' }}</h1>
         <p class="tagline">Helping poultry farms manage operations efficiently.</p>
         <p class="desc">
             Sign in to monitor batches, inventory, mortality, environmental data, visitors, and farm reports.
             Built for managers and secretaries who need clarity and control.
         </p>
-        <svg viewBox="0 0 320 200" style="max-width:280px;margin-top:2rem;opacity:0.9" aria-hidden="true">
-            <rect x="40" y="90" width="240" height="90" rx="6" fill="rgba(255,255,255,0.12)"/>
-            <path d="M80 90 L160 35 L240 90 Z" fill="rgba(255,255,255,0.2)"/>
-            <rect x="110" y="115" width="45" height="40" rx="3" fill="rgba(255,255,255,0.25)"/>
-            <rect x="165" y="115" width="45" height="40" rx="3" fill="rgba(255,255,255,0.25)"/>
-        </svg>
     </aside>
 
     <div class="auth-split-right">

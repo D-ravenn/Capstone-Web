@@ -3,14 +3,14 @@
 @section('title', 'Record Expense — Riamel')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Record expense</h1>
-        <p class="page-subtitle">Operational costs for feed, medicine, labor, and more.</p>
-    </div>
-</div>
+<x-page.header title="Record expense">
+    <x-slot:actions>
+        <a href="{{ route($cancelRoute ?? 'web.finance.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="expense-create-form" class="btn btn-primary">Save expense</button>
+    </x-slot:actions>
+</x-page.header>
 
-<form method="POST" action="{{ route('web.finance.store-expense') }}" class="form-page form-stack" data-loading data-guard-unsaved>
+<form id="expense-create-form" method="POST" action="{{ route('web.finance.store-expense') }}" class="form-page form-stack" data-loading data-guard-unsaved>
     @csrf
     <x-form.section title="Expense details">
         <div class="form-row">
@@ -24,9 +24,5 @@
         <x-form.field label="Transaction date" name="transaction_date" type="date" :value="old('transaction_date', now()->toDateString())" required />
         <x-form.field label="Description" name="description" type="textarea" placeholder="Supplier, invoice reference, notes…" :value="old('description')" />
     </x-form.section>
-    <div class="form-actions-bar">
-        <a href="{{ route('web.finance.index') }}" class="btn btn-outline">Cancel</a>
-        <button type="submit" class="btn btn-primary">Save expense</button>
-    </div>
 </form>
 @endsection

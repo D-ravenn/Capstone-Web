@@ -4,7 +4,6 @@ use App\Http\Controllers\Web\BatchDailyLogController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\ApprovalRequestController;
 use App\Http\Controllers\Web\DashboardController;
-use App\Http\Controllers\Web\DashboardLayoutController;
 use App\Http\Controllers\Web\DiseaseDetectionController;
 use App\Http\Controllers\Web\FeedRecordController;
 use App\Http\Controllers\Web\FinanceController;
@@ -41,8 +40,6 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::post('/dashboard/layout', [DashboardLayoutController::class, 'save'])->name('dashboard.layout.save');
-    Route::post('/dashboard/layout/reset', [DashboardLayoutController::class, 'reset'])->name('dashboard.layout.reset');
     Route::get('/search', [GlobalSearchController::class, 'index'])->name('web.search.index');
     Route::get('/search/suggest', [GlobalSearchController::class, 'suggest'])->name('web.search.suggest');
     Route::post('/session/keep-alive', [AuthController::class, 'keepAlive'])->name('session.keep-alive');

@@ -10,19 +10,12 @@
 
 @section('content')
 
-<div class="page-header">
-
-    <div>
-
-        <h1>Record mortality</h1>
-
-        <p class="page-subtitle">Use AM and PM counts like the daily logbook. Death count updates batch population. Photos are evidence only — not disease diagnosis.</p>
-
-    </div>
-
-
-
-</div>
+<x-page.header title="Record mortality">
+    <x-slot:actions>
+        <a href="{{ route('web.mortality.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="mortality-create-form" class="btn btn-primary">Save mortality record</button>
+    </x-slot:actions>
+</x-page.header>
 
 
 
@@ -97,20 +90,6 @@
         </div>
 
     </x-form.section>
-
-
-
-    <div class="form-actions" style="border-top:none;padding-top:0;">
-
-        <a href="{{ route('web.mortality.index') }}" class="btn btn-outline">Cancel</a>
-
-        <button type="submit" class="btn btn-primary">
-
-            Save mortality record
-
-        </button>
-
-    </div>
 
 </form>
 

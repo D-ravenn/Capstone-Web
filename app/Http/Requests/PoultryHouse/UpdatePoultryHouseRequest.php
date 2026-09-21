@@ -15,6 +15,15 @@ class UpdatePoultryHouseRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->exists('capacity')) {
+            $this->merge([
+                'capacity' => str_replace(',', '', (string) $this->input('capacity')),
+            ]);
+        }
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

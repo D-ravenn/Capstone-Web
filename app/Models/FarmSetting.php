@@ -16,7 +16,11 @@ class FarmSetting extends Model
     public static function thresholdDefaults(): array
     {
         return [
-            'mortality_daily_threshold' => '5',
+            'mortality_daily_threshold' => '90',
+            'mortality_sustained_threshold' => '90',
+            'mortality_sustained_days' => '2',
+            'weight_interval_days' => '4',
+            'manure_default_unit_price' => '80',
             'temp_min' => '20',
             'temp_max' => '34',
             'humidity_min' => '40',
@@ -148,15 +152,37 @@ class FarmSetting extends Model
         Cache::forget('farm_settings');
     }
 
-    public static function logoUrl(): ?string
+    public static function defaultLogoAsset(): string
+    {
+        return 'images/riamel-logo.jpg';
+    }
+
+    /**
+     * Uploaded farm logo when set; otherwise the owner brand mark (yellow/green).
+     */
+    public static function logoUrl(): string
     {
         $path = static::getValue('farm_logo_path');
 
-        if (! $path || ! Storage::disk('public')->exists($path)) {
-            return null;
+        if ($path && Storage::disk('public')->exists($path)) {
+            return Storage::disk('public')->url($path);
         }
 
-        return Storage::disk('public')->url($path);
+        return asset(static::defaultLogoAsset());
+    }
+
+    /**
+     * Absolute filesystem path for PDF/DomPDF embeds.
+     */
+    public static function logoPublicPath(): string
+    {
+        $path = static::getValue('farm_logo_path');
+
+        if ($path && Storage::disk('public')->exists($path)) {
+            return Storage::disk('public')->path($path);
+        }
+
+        return public_path(static::defaultLogoAsset());
     }
 
     /**
@@ -227,7 +253,29 @@ class FarmSetting extends Model
 
     public static function mortalityThreshold(): int
     {
-        return (int) static::getValue('mortality_daily_threshold', 5);
+        return (int) static::getValue('mortality_daily_threshold', 90);
+    }
+
+    public static function mortalitySustainedThreshold(): int
+    {
+        return (int) static::getValue('mortality_sustained_threshold', 90);
+    }
+
+    public static function mortalitySustainedDays(): int
+    {
+        $days = (int) static::getValue('mortality_sustained_days', 2);
+
+        return in_array($days, [2, 3], true) ? $days : 2;
+    }
+
+    public static function weightIntervalDays(): int
+    {
+        return max(1, (int) static::getValue('weight_interval_days', 4));
+    }
+
+    public static function manureDefaultUnitPrice(): float
+    {
+        return (float) static::getValue('manure_default_unit_price', 80);
     }
 
     public static function tempMin(): float

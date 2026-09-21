@@ -79,8 +79,9 @@
                     $badgeClass = match ($status) {
                         'occupied' => 'badge-success',
                         'maintenance' => 'badge-warning',
+                        'empty' => 'badge-muted',
                         'archived' => 'badge-muted',
-                        default => 'badge-info',
+                        default => 'badge-muted',
                     };
                 @endphp
                 <article class="entity-card">
@@ -130,6 +131,11 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                                 Edit
                             </a>
+                            @if ($house->canReceiveBatch())
+                                <a href="{{ route('web.poultry-batches.create', ['house' => $house->id]) }}" class="btn btn-primary btn-sm">
+                                    Add batch
+                                </a>
+                            @endif
                             @if (auth()->user()->isManager())
                                 @if ($house->isArchived())
                                     <form method="POST" action="{{ route('web.poultry-houses.unarchive', $house) }}" data-loading data-loading-label="Restoring…">

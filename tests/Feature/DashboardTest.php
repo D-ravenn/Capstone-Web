@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FinancialEntryType;
+use App\Enums\RevenueCategory;
 use App\Models\ApprovalRequest;
 use App\Models\FeedRecord;
+use App\Models\FinancialTransaction;
 use App\Models\InventoryItem;
 use App\Models\MedicineRecord;
 use App\Models\MortalityRecord;
@@ -40,13 +43,14 @@ class DashboardTest extends TestCase
             ->assertSee('Today’s feed')
             ->assertSee('Low-stock items')
             ->assertSee('Visitors today')
+            ->assertSee('Needs attention')
+            ->assertSee('Current flock status')
+            ->assertSee('Monthly income & expenses')
+            ->assertSee('Recent activity')
             ->assertSee('Mortality trend')
             ->assertSee('House status')
-            ->assertSee('Needs attention')
-            ->assertSee('Monthly income & expenses')
             ->assertDontSee('Farm health indicators')
-            ->assertDontSee('Recent observations')
-            ->assertDontSee('Recent activity');
+            ->assertDontSee('Recent observations');
     }
 
     public function test_manager_dashboard_includes_summaries(): void
@@ -77,6 +81,7 @@ class DashboardTest extends TestCase
             ->assertJsonPath('todays_farm_summary.inventory_alerts', 1)
             ->assertJsonStructure([
                 'active_batches',
+                'current_flock_status',
                 'house_status_board',
                 'house_health_chart' => [
                     'labels',
@@ -84,6 +89,7 @@ class DashboardTest extends TestCase
                     'percentages',
                     'colors',
                     'total',
+                    'details',
                 ],
                 'low_stock_items',
                 'recent_monitoring',
@@ -200,5 +206,114 @@ class DashboardTest extends TestCase
         $this->assertEmpty(
             collect($response->json('alerts'))->where('type', 'batch_reminder'),
         );
+    }
+
+    private function seedBatchWithConfidentialRevenue(): PoultryBatch
+    {
+        $manager = User::factory()->manager()->create();
+        $batch = PoultryBatch::factory()->create([
+            'birds_harvested' => 38000,
+            'status' => 'harvested',
+        ]);
+
+        FinancialTransaction::query()->create([
+            'entry_type' => FinancialEntryType::Revenue,
+            'category' => RevenueCategory::VitarichSales->value,
+            'amount' => 550000,
+            'description' => 'Manual Vitarich settlement',
+            'transaction_date' => now()->toDateString(),
+            'poultry_batch_id' => $batch->id,
+            'recorded_by' => $manager->id,
+        ]);
+
+        FeedRecord::factory()->create([
+            'poultry_batch_id' => $batch->id,
+            'record_date' => now()->toDateString(),
+            'quantity' => 250,
+        ]);
+
+        return $batch;
+    }
+
+    /**
+     * @param  array<string, mixed>  $insights
+     * @param  list<string>  $forbiddenKeys
+     */
+    private function assertBatchInsightsExcludeFinancialFields(array $insights, array $forbiddenKeys = [
+        'revenue',
+        'vitarich_revenue',
+        'manure_revenue',
+        'expenses',
+        'net_profit',
+        'price_per_kg',
+        'projected_revenue',
+    ]): void {
+        $this->assertArrayNotHasKey('top_revenue', $insights);
+
+        foreach ($insights as $insight) {
+            if (! is_array($insight)) {
+                continue;
+            }
+
+            foreach ($forbiddenKeys as $key) {
+                $this->assertArrayNotHasKey($key, $insight, "Unexpected confidential field [{$key}] in batch_insights.");
+            }
+        }
+    }
+
+    public function test_manager_api_dashboard_includes_financial_batch_insights(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $batch = $this->seedBatchWithConfidentialRevenue();
+
+        $response = $this->actingAs($manager, 'sanctum')
+            ->getJson('/api/dashboard')
+            ->assertOk();
+
+        $this->assertNotNull($response->json('financial_summary'));
+        $this->assertNotEmpty($response->json('financial_trends'));
+
+        $insights = $response->json('batch_insights');
+        $this->assertIsArray($insights);
+        $this->assertArrayHasKey('top_revenue', $insights);
+        $this->assertSame($batch->batch_code, $insights['top_revenue']['batch_code'] ?? null);
+        $this->assertSame(550000.0, (float) ($insights['top_revenue']['revenue'] ?? 0));
+        $this->assertArrayHasKey('top_feed', $insights);
+    }
+
+    public function test_secretary_api_dashboard_excludes_confidential_batch_insights(): void
+    {
+        $secretary = User::factory()->secretary()->create();
+        $batch = $this->seedBatchWithConfidentialRevenue();
+
+        $response = $this->actingAs($secretary, 'sanctum')
+            ->getJson('/api/dashboard')
+            ->assertOk();
+
+        $this->assertNull($response->json('financial_summary'));
+        $this->assertSame([], $response->json('financial_trends'));
+
+        $insights = $response->json('batch_insights');
+        $this->assertIsArray($insights);
+        $this->assertBatchInsightsExcludeFinancialFields($insights);
+        $this->assertSame($batch->batch_code, $insights['top_feed']['batch_code'] ?? null);
+        $this->assertArrayHasKey('top_weight', $insights);
+        $this->assertArrayHasKey('lowest_mortality', $insights);
+    }
+
+    public function test_flockman_api_dashboard_excludes_financial_information(): void
+    {
+        $flockman = User::factory()->flockman()->create();
+        $batch = $this->seedBatchWithConfidentialRevenue();
+        $batch->poultryHouse->flockmen()->sync([$flockman->id]);
+        $batch->flockmen()->sync([$flockman->id]);
+
+        $response = $this->actingAs($flockman, 'sanctum')
+            ->getJson('/api/dashboard')
+            ->assertOk();
+
+        $this->assertNull($response->json('financial_summary'));
+        $this->assertSame([], $response->json('financial_trends'));
+        $this->assertSame([], $response->json('batch_insights'));
     }
 }

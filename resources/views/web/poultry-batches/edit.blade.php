@@ -1,16 +1,18 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Batch — Riamel')
+@section('title', 'Edit '.$batch->batch_code.' — Riamel')
 
 @section('content')
-<div class="page-header">
-    <h1>Edit {{ $batch->batch_code }}</h1>
-    <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Back</a>
-</div>
+<x-page.header :title="'Edit '.$batch->batch_code">
+    <x-slot:actions>
+        <a href="{{ route('web.poultry-batches.show', $batch) }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="batch-edit-form" class="btn btn-primary">Save changes</button>
+    </x-slot:actions>
+</x-page.header>
 
 <div class="form-page form-stack">
 <div class="card">
-    <form method="POST" action="{{ route('web.poultry-batches.update', $batch) }}">
+    <form id="batch-edit-form" method="POST" action="{{ route('web.poultry-batches.update', $batch) }}" data-guard-unsaved data-loading data-loading-label="Saving changes…">
         @csrf
         @method('PUT')
         <div class="form-row">
@@ -65,9 +67,6 @@
         @endif
         <label for="remarks">Remarks</label>
         <textarea id="remarks" name="remarks">{{ old('remarks', $batch->remarks) }}</textarea>
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save changes</button>
-        </div>
     </form>
 </div>
 </div>

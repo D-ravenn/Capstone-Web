@@ -24,6 +24,7 @@ class OfflineSyncService
         private readonly FeedRecordService $feedRecords,
         private readonly MedicineRecordService $medicineRecords,
         private readonly FarmObservationService $farmObservations,
+        private readonly WeightRecordService $weightRecords,
     ) {}
 
     /**
@@ -52,6 +53,7 @@ class OfflineSyncService
                     'feed' => $this->pushFeed($user, $record['payload'], $clientUuid),
                     'medicine' => $this->pushMedicine($user, $record['payload'], $clientUuid),
                     'observation' => $this->pushObservation($user, $record['payload'], $clientUuid),
+                    'weight' => $this->pushWeight($user, $record['payload'], $clientUuid),
                     default => throw ValidationException::withMessages([
                         "records.{$index}.type" => ['Unsupported sync record type for durable write.'],
                     ]),
@@ -210,6 +212,46 @@ class OfflineSyncService
         return [
             'type' => 'observation',
             'farm_observation_id' => $result->record->id,
+            'client_uuid' => $result->record->client_uuid,
+            'replayed' => $result->replayed,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function pushWeight(User $user, array $payload, ?string $clientUuid): array
+    {
+        if ($user->isFlockman()) {
+            throw ValidationException::withMessages([
+                'type' => ['Weight records can only be synced by managers and secretaries.'],
+            ]);
+        }
+
+        $validated = Validator::make($payload, [
+            'poultry_batch_id' => ['required', 'integer', 'exists:poultry_batches,id'],
+            'record_date' => ['required', 'date', 'before_or_equal:today'],
+            'avg_weight_kg' => ['required', 'numeric', 'min:0.1', 'max:10'],
+            'birds_weighed' => ['nullable', 'integer', 'min:1'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+            'client_uuid' => ['nullable', 'string', 'max:100'],
+        ])->validate();
+
+        $batch = PoultryBatch::query()->findOrFail($validated['poultry_batch_id']);
+
+        if (! $batch->isGrowing()) {
+            throw ValidationException::withMessages([
+                'poultry_batch_id' => ['Weight can only be recorded for growing batches.'],
+            ]);
+        }
+
+        $validated['client_uuid'] = $clientUuid ?? ClientUuidIdempotency::normalizeUuid($validated['client_uuid'] ?? null);
+        $result = $this->weightRecords->create($validated, $user);
+
+        return [
+            'type' => 'weight',
+            'weight_record_id' => $result->record->id,
             'client_uuid' => $result->record->client_uuid,
             'replayed' => $result->replayed,
         ];

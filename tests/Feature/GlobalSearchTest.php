@@ -126,10 +126,10 @@ class GlobalSearchTest extends TestCase
     {
         $batch = PoultryBatch::factory()->create();
         $flockman = $this->assignedFlockman($batch);
-        User::factory()->manager()->create(['name' => 'Elena Vargas']);
+        User::factory()->manager()->create(['name' => 'Demo Manager']);
 
         $response = $this->actingAs($flockman, 'sanctum')
-            ->getJson('/api/search?q=Elena')
+            ->getJson('/api/search?q=Demo')
             ->assertOk();
 
         $this->assertNull(collect($response->json('groups'))->firstWhere('type', 'user'));

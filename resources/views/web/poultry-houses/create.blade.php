@@ -4,46 +4,51 @@
 @section('page_title', 'Add Poultry House')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Add poultry house</h1>
-        <p class="page-subtitle">Register a poultry house for flock placements and capacity tracking.</p>
-    </div>
-</div>
+<x-page.header title="Add poultry house">
+    <x-slot:actions>
+        <a href="{{ route('web.poultry-houses.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="house-create-form" class="btn btn-primary">
+            Create house
+        </button>
+    </x-slot:actions>
+</x-page.header>
 
-<form method="POST" action="{{ route('web.poultry-houses.store') }}" enctype="multipart/form-data"
+<form id="house-create-form" method="POST" action="{{ route('web.poultry-houses.store') }}" enctype="multipart/form-data"
       class="form-page form-stack" data-loading data-loading-label="Creating house…" data-guard-unsaved>
     @csrf
 
     <x-form.section title="House information">
         <div class="form-row">
             <x-form.field label="House name" name="name" placeholder="e.g. House A" :value="old('name')" required />
-            <x-form.field label="Capacity" name="capacity" type="number" min="1" placeholder="e.g. 10000" :value="old('capacity')" required />
+            <x-form.field label="Capacity" name="capacity" type="text" inputmode="numeric" autocomplete="off" data-thousands placeholder="e.g. 10,000" :value="old('capacity')" required />
         </div>
-        <x-form.field label="Operational status" name="status" type="select" required>
-            @foreach ($statuses as $status)
-                <option value="{{ $status->value }}" @selected(old('status', 'active') === $status->value)>{{ ucfirst($status->value) }}</option>
-            @endforeach
-        </x-form.field>
-    </x-form.section>
-
-    <x-form.section title="House photo" description="Optional. Shown on the poultry house cards.">
         <div class="form-group">
-            <label for="image" class="field-label">Upload image</label>
-            <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp" class="form-control">
-            <span class="help-text">JPEG, PNG, or WebP. Max 5 MB.</span>
+            <span class="field-label" id="house-status-label">Operational status</span>
+            <div class="status-choice" role="radiogroup" aria-labelledby="house-status-label">
+                @foreach ($statuses as $status)
+                    <label class="form-check" for="status-{{ $status->value }}">
+                        <input type="radio"
+                               name="status"
+                               id="status-{{ $status->value }}"
+                               value="{{ $status->value }}"
+                               @checked(old('status', 'active') === $status->value)
+                               required>
+                        <span>{{ $status->label() }}</span>
+                    </label>
+                @endforeach
+            </div>
+            <span class="field-error">@error('status') {{ $message }} @enderror</span>
         </div>
-    </x-form.section>
-
-    <x-form.section title="Additional information">
         <x-form.field label="Description" name="description" type="textarea" placeholder="Location, layout, or operational notes" :value="old('description')" />
     </x-form.section>
 
-    <div class="form-actions-bar">
-        <a href="{{ route('web.poultry-houses.index') }}" class="btn btn-outline">Cancel</a>
-        <button type="submit" class="btn btn-primary">
-            Create house
-        </button>
-    </div>
+    <x-form.section title="House photo" description="Optional. Shown on the poultry house cards.">
+        @include('web.poultry-houses.partials.photo-upload')
+    </x-form.section>
 </form>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/image-preview.js') }}" defer></script>
+<script src="{{ asset('js/thousands-input.js') }}" defer></script>
+@endpush

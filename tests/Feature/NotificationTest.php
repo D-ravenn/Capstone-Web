@@ -198,4 +198,87 @@ class NotificationTest extends TestCase
         $this->assertNotNull($notification);
         $this->assertSame($item->id, data_get($notification->data, 'inventory_item_id'));
     }
+
+    public function test_web_notifications_page_filters_and_readable_layout(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $feed = AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::MissingFeed,
+            'title' => 'Missing feed record',
+            'message' => 'Batch G-H1 has no feed record for today.',
+        ]);
+        AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::VisitorCheckIn,
+            'title' => 'Visitor checked in',
+            'message' => 'Visitor demo checked in.',
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('web.notifications.index'))
+            ->assertOk()
+            ->assertSee('Operational alerts and notifications')
+            ->assertDontSee('Action-required alerts only')
+            ->assertDontSee('>BAT<', false)
+            ->assertSee('Type')
+            ->assertSee('Feed')
+            ->assertSee('Open')
+            ->assertSee(route('web.feed-records.index'), false);
+
+        $this->actingAs($manager)
+            ->get(route('web.notifications.index', [
+                'state' => 'active',
+                'read' => 'unread',
+                'type' => 'feed',
+            ]))
+            ->assertOk()
+            ->assertSee('Missing feed record')
+            ->assertDontSee('Visitor checked in');
+
+        $this->assertNull($feed->fresh()->archived_at);
+    }
+
+    public function test_web_mark_all_as_read_does_not_archive_notifications(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $notification = AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::MissingFeed,
+        ]);
+
+        $this->actingAs($manager)
+            ->patch(route('web.notifications.read-all'))
+            ->assertRedirect();
+
+        $notification->refresh();
+        $this->assertNotNull($notification->read_at);
+        $this->assertNull($notification->archived_at);
+    }
+
+    public function test_notification_action_url_uses_existing_routes(): void
+    {
+        $manager = User::factory()->manager()->create();
+        $item = InventoryItem::factory()->create();
+        $batch = PoultryBatch::factory()->create();
+
+        $inventory = AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::LowStock,
+            'data' => ['inventory_item_id' => $item->id],
+        ]);
+        $harvest = AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::HarvestAge,
+            'poultry_batch_id' => $batch->id,
+        ]);
+        $system = AppNotification::factory()->create([
+            'user_id' => $manager->id,
+            'type' => NotificationType::System,
+        ]);
+
+        $this->assertSame(route('web.inventory.show', $item), $inventory->actionUrl());
+        $this->assertSame(route('web.poultry-batches.show', $batch), $harvest->actionUrl());
+        $this->assertNull($system->actionUrl());
+    }
 }

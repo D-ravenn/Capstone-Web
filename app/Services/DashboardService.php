@@ -7,10 +7,12 @@ use App\Enums\AuditAction;
 use App\Enums\BatchStatus;
 use App\Models\ApprovalRequest;
 use App\Models\AuditLog;
+use App\Models\DiseaseDetection;
 use App\Models\FarmObservation;
 use App\Models\FarmSetting;
 use App\Models\FeedRecord;
 use App\Models\InventoryItem;
+use App\Models\InventoryTransaction;
 use App\Models\MedicineRecord;
 use App\Models\MortalityAnalysis;
 use App\Models\MortalityRecord;
@@ -71,10 +73,8 @@ class DashboardService
             ->whereDate('record_date', $today)
             ->sum('death_count');
 
-        $feedToday = (float) FeedRecord::query()
-            ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
-            ->whereDate('record_date', $today)
-            ->sum('quantity');
+        $feedTodaySummary = $this->feedTodaySummary($user, $batchIds, $today);
+        $feedToday = (float) ($feedTodaySummary['quantity'] ?? 0);
 
         $visitorsToday = $user->isFlockman()
             ? 0
@@ -109,10 +109,8 @@ class DashboardService
             ->whereDate('record_date', $yesterday)
             ->sum('death_count');
 
-        $feedYesterday = (float) FeedRecord::query()
-            ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
-            ->whereDate('record_date', $yesterday)
-            ->sum('quantity');
+        $feedYesterdaySummary = $this->feedTodaySummary($user, $batchIds, $yesterday);
+        $feedYesterday = (float) ($feedYesterdaySummary['quantity'] ?? 0);
 
         $visitorsYesterday = $user->isFlockman()
             ? 0
@@ -124,14 +122,40 @@ class DashboardService
             'visitors' => $this->trendDelta($visitorsToday, $visitorsYesterday, false),
         ];
 
+        $mortalityThreshold = FarmSetting::mortalityThreshold();
+        $mortalitySeverity = $mortalityToday <= 0
+            ? 'normal'
+            : ($mortalityToday >= $mortalityThreshold ? 'critical' : 'warning');
+
+        $lowStockCount = $user->isFlockman()
+            ? 0
+            : InventoryItem::query()->lowStock()->count();
+        $criticalStockCount = 0;
+        if (! $user->isFlockman() && $lowStockCount > 0) {
+            $criticalStockCount = InventoryItem::query()
+                ->lowStock()
+                ->get(['id', 'current_stock', 'reorder_level', 'critical_level'])
+                ->filter(fn (InventoryItem $item) => $item->isCriticalStock())
+                ->count();
+        }
+        $stockSeverity = $criticalStockCount > 0
+            ? 'critical'
+            : ($lowStockCount > 0 ? 'warning' : 'normal');
+
         $productionSummary = [
             'total_birds' => (int) $activeBatches->sum(fn ($b) => $b->current_population),
             'active_batch_count' => $activeBatches->count(),
             'mortality_today' => $mortalityToday,
+            'mortality_severity' => $mortalitySeverity,
+            'mortality_threshold' => $mortalityThreshold,
             'feed_today' => round($feedToday, 2),
-            'low_stock_count' => $user->isFlockman()
-                ? 0
-                : InventoryItem::query()->lowStock()->count(),
+            'feed_today_display' => $feedTodaySummary['display'],
+            'feed_today_unit' => $feedTodaySummary['unit'],
+            'feed_today_mixed' => $feedTodaySummary['mixed'],
+            'feed_today_sub' => $feedTodaySummary['sub'],
+            'low_stock_count' => $lowStockCount,
+            'critical_stock_count' => $criticalStockCount,
+            'stock_severity' => $stockSeverity,
             'visitors_today' => $visitorsToday,
         ];
 
@@ -145,6 +169,7 @@ class DashboardService
                 'current_quantity' => $batch->current_population,
                 'age_days' => $batch->ageInDays(),
             ])->values(),
+            'current_flock_status' => $this->currentFlockStatus($activeBatches),
             'house_status_board' => $houseBoard,
             // Shared by web + mobile pie so both count unique houses the same way.
             'house_health_chart' => $houseHealthChart,
@@ -162,25 +187,31 @@ class DashboardService
                 $today,
                 $batchIds,
                 $mortalityToday,
-                $feedToday,
+                $feedTodaySummary,
                 $visitorsToday,
-                (int) ($productionSummary['low_stock_count'] ?? 0),
+                $lowStockCount,
             ),
             'alerts' => $alerts,
             'house_status_chart' => $this->houseStatusChart(),
             'monthly_analytics' => $this->monthlyAnalytics($batchIds, $user),
-            'financial_summary' => $user->isFlockman()
-                ? null
-                : $this->financeService->summary(
+            'financial_summary' => $user->canViewConfidentialFinance()
+                ? $this->financeService->summary(
                     $periodStart->toDateString(),
                     $periodEnd->toDateString()
-                ),
-            'financial_trends' => $user->isFlockman()
-                ? []
-                : $this->financeService->monthlyTrends(5),
+                )
+                : null,
+            'financial_trends' => $user->canViewConfidentialFinance()
+                ? $this->financeService->monthlyTrends(5)
+                : [],
             'batch_insights' => $user->isFlockman()
                 ? []
-                : $this->batchInsights($periodStart->toDateString(), $periodEnd->toDateString(), $houseId, $batchId),
+                : $this->batchInsights(
+                    $user,
+                    $periodStart->toDateString(),
+                    $periodEnd->toDateString(),
+                    $houseId,
+                    $batchId,
+                ),
             'avg_batch_weight' => round((float) $activeBatches->avg(fn ($b) => $b->averageWeightKg() ?? 0), 3),
             'weight_analytics' => $this->weightAnalytics->dashboard($houseId, $batchId),
             'mortality_rate_avg' => $this->averageMortalityRate($activeBatches),
@@ -204,7 +235,7 @@ class DashboardService
     /**
      * @return array<string, mixed>
      */
-    private function batchInsights(string $from, string $to, ?int $houseId, ?int $batchId): array
+    private function batchInsights(User $user, string $from, string $to, ?int $houseId, ?int $batchId): array
     {
         $batchQuery = PoultryBatch::query()->with('poultryHouse');
         if ($houseId) {
@@ -215,35 +246,40 @@ class DashboardService
         }
 
         $batches = $batchQuery->get();
+        $includeFinance = $user->canViewConfidentialFinance();
 
-        $rankings = $batches->map(function (PoultryBatch $batch) use ($from, $to) {
-            $revenue = (float) \App\Models\FinancialTransaction::query()
-                ->revenue()
-                ->where('poultry_batch_id', $batch->id)
-                ->inPeriod($from, $to)
-                ->sum('amount');
-
-            $feed = (float) $batch->feedRecords()->whereBetween('record_date', [$from, $to])->sum('quantity');
-            $weight = $batch->averageWeightKg() ?? 0;
-            $mortalityRate = $batch->mortalityRate();
-
-            return [
+        $rankings = $batches->map(function (PoultryBatch $batch) use ($from, $to, $includeFinance) {
+            $row = [
                 'batch_code' => $batch->batch_code,
                 'batch_id' => $batch->id,
                 'house' => $batch->poultryHouse?->name,
-                'revenue' => round($revenue, 2),
-                'feed' => round($feed, 2),
-                'avg_weight_kg' => round($weight, 3),
-                'mortality_rate' => $mortalityRate,
+                'feed' => round((float) $batch->feedRecords()->whereBetween('record_date', [$from, $to])->sum('quantity'), 2),
+                'avg_weight_kg' => round($batch->averageWeightKg() ?? 0, 3),
+                'mortality_rate' => $batch->mortalityRate(),
             ];
+
+            if ($includeFinance) {
+                $row['revenue'] = round((float) \App\Models\FinancialTransaction::query()
+                    ->revenue()
+                    ->where('poultry_batch_id', $batch->id)
+                    ->inPeriod($from, $to)
+                    ->sum('amount'), 2);
+            }
+
+            return $row;
         });
 
-        return [
-            'top_revenue' => $rankings->sortByDesc('revenue')->first(),
+        $insights = [
             'top_feed' => $rankings->sortByDesc('feed')->first(),
             'top_weight' => $rankings->sortByDesc('avg_weight_kg')->first(),
             'lowest_mortality' => $rankings->where('batch_id', '>', 0)->sortBy('mortality_rate')->first(),
         ];
+
+        if ($includeFinance) {
+            $insights['top_revenue'] = $rankings->sortByDesc('revenue')->first();
+        }
+
+        return $insights;
     }
 
     /**
@@ -356,18 +392,71 @@ class DashboardService
                 $status = 'healthy';
             }
 
-            if (! isset($byHouse[$houseKey]) || $rank[$status] > $rank[$byHouse[$houseKey]]) {
-                $byHouse[$houseKey] = $status;
+            if (! isset($byHouse[$houseKey])) {
+                $byHouse[$houseKey] = [
+                    'house' => $row['house'] ?? '—',
+                    'house_id' => $row['house_id'] ?? null,
+                    'status' => $status,
+                    'warnings' => $row['warnings'] ?? [],
+                    'batch_id' => $row['batch_id'] ?? null,
+                    'batch_codes' => array_filter([(string) ($row['batch_code'] ?? '')]),
+                ];
+
+                continue;
+            }
+
+            if ($rank[$status] > $rank[$byHouse[$houseKey]['status']]) {
+                $byHouse[$houseKey]['status'] = $status;
+                if (! empty($row['batch_id'])) {
+                    $byHouse[$houseKey]['batch_id'] = $row['batch_id'];
+                }
+            }
+
+            $byHouse[$houseKey]['warnings'] = array_values(array_unique(array_merge(
+                $byHouse[$houseKey]['warnings'],
+                $row['warnings'] ?? [],
+            )));
+
+            if (! empty($row['batch_code'])) {
+                $byHouse[$houseKey]['batch_codes'][] = (string) $row['batch_code'];
+                $byHouse[$houseKey]['batch_codes'] = array_values(array_unique($byHouse[$houseKey]['batch_codes']));
             }
         }
 
         $counts = ['healthy' => 0, 'warning' => 0, 'critical' => 0];
-        foreach ($byHouse as $status) {
-            $counts[$status]++;
+        foreach ($byHouse as $house) {
+            $counts[$house['status']]++;
         }
 
         $total = array_sum($counts);
         $denom = max(1, $total);
+
+        $details = collect($byHouse)
+            ->filter(fn (array $house) => in_array($house['status'], ['warning', 'critical'], true))
+            ->map(function (array $house) {
+                $reasons = array_map(
+                    fn (string $warning) => strtolower($warning),
+                    $house['warnings'] ?? [],
+                );
+                $reasonText = $reasons === []
+                    ? strtolower($house['status'])
+                    : implode('; ', $reasons);
+
+                return [
+                    'house' => $house['house'],
+                    'house_id' => $house['house_id'],
+                    'status' => $house['status'],
+                    'status_label' => ucfirst($house['status']),
+                    'warnings' => $house['warnings'],
+                    'summary' => $house['house'].' — '.$reasonText,
+                    'url' => ! empty($house['batch_id'])
+                        ? route('web.poultry-batches.show', $house['batch_id'])
+                        : route('web.poultry-houses.index'),
+                ];
+            })
+            ->sortBy(fn (array $row) => [$row['status'] === 'critical' ? 0 : 1, $row['house']])
+            ->values()
+            ->all();
 
         return [
             'labels' => ['Healthy', 'Warning', 'Critical'],
@@ -381,8 +470,9 @@ class DashboardService
                 round(($counts['warning'] / $denom) * 100, 1),
                 round(($counts['critical'] / $denom) * 100, 1),
             ],
-            'colors' => ['#16a34a', '#eab308', '#dc2626'],
+            'colors' => ['#006837', '#ffee31', '#dc2626'],
             'total' => $total,
+            'details' => $details,
         ];
     }
 
@@ -567,7 +657,7 @@ class DashboardService
         string $today,
         ?Collection $batchIds,
         int $mortalityToday,
-        float $feedToday,
+        array $feedTodaySummary,
         int $visitorsToday,
         int $inventoryAlerts,
     ): array {
@@ -578,12 +668,117 @@ class DashboardService
 
         return [
             'mortality_birds' => $mortalityToday,
-            'feed_consumed' => round($feedToday, 1),
-            'feed_unit' => 'kg',
+            'feed_consumed' => (float) ($feedTodaySummary['quantity'] ?? 0),
+            'feed_unit' => $feedTodaySummary['unit'] ?? null,
+            'feed_display' => $feedTodaySummary['display'] ?? '0.0',
+            'feed_mixed' => (bool) ($feedTodaySummary['mixed'] ?? false),
             'medicine_records' => $medicineRecordsToday,
             'visitors_checked_in' => $visitorsToday,
             'inventory_alerts' => $inventoryAlerts,
         ];
+    }
+
+    /**
+     * Aggregate today's (or a given day's) feed with an accurate unit label.
+     *
+     * @return array{quantity: float, unit: ?string, display: string, mixed: bool, sub: string, record_count: int}
+     */
+    private function feedTodaySummary(User $user, ?Collection $batchIds, string $date): array
+    {
+        $records = FeedRecord::query()
+            ->with(['item:id,unit'])
+            ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
+            ->whereDate('record_date', $date)
+            ->get(['id', 'quantity', 'inventory_item_id']);
+
+        $recordCount = $records->count();
+        $quantity = round((float) $records->sum('quantity'), 2);
+
+        if ($recordCount === 0) {
+            return [
+                'quantity' => 0.0,
+                'unit' => null,
+                'display' => '0.0',
+                'mixed' => false,
+                'sub' => 'No feed recorded',
+                'record_count' => 0,
+            ];
+        }
+
+        $units = $records
+            ->map(fn (FeedRecord $record) => trim((string) ($record->item?->unit ?? '')))
+            ->filter()
+            ->unique(fn (string $unit) => strtolower($unit))
+            ->values();
+
+        if ($units->count() === 1) {
+            $unit = $units->first();
+
+            return [
+                'quantity' => $quantity,
+                'unit' => $unit,
+                'display' => number_format($quantity, 1).' '.$unit,
+                'mixed' => false,
+                'sub' => 'Consumed today',
+                'record_count' => $recordCount,
+            ];
+        }
+
+        return [
+            'quantity' => $quantity,
+            'unit' => null,
+            'display' => (string) $recordCount,
+            'mixed' => true,
+            'sub' => 'Mixed units today',
+            'record_count' => $recordCount,
+        ];
+    }
+
+    /**
+     * Compact active-batch board for the manager dashboard.
+     *
+     * @param  Collection<int, PoultryBatch>  $activeBatches
+     * @return list<array<string, mixed>>
+     */
+    private function currentFlockStatus(Collection $activeBatches): array
+    {
+        if ($activeBatches->isEmpty()) {
+            return [];
+        }
+
+        $latestWeights = WeightRecord::query()
+            ->whereIn('poultry_batch_id', $activeBatches->pluck('id'))
+            ->orderByDesc('record_date')
+            ->orderByDesc('id')
+            ->get(['id', 'poultry_batch_id', 'avg_weight_kg', 'record_date'])
+            ->unique('poultry_batch_id')
+            ->keyBy('poultry_batch_id');
+
+        return $activeBatches
+            ->sortBy(fn (PoultryBatch $batch) => [
+                $batch->house?->name ?? 'zzz',
+                $batch->batch_code,
+            ])
+            ->map(function (PoultryBatch $batch) use ($latestWeights) {
+                $weight = $latestWeights->get($batch->id);
+                $avgWeight = $weight?->avg_weight_kg;
+
+                return [
+                    'batch_id' => $batch->id,
+                    'house' => $batch->house?->name ?? '—',
+                    'batch_code' => $batch->batch_code,
+                    'age_days' => $batch->ageInDays(),
+                    'population' => (int) $batch->current_population,
+                    'avg_weight_kg' => $avgWeight !== null ? round((float) $avgWeight, 2) : null,
+                    'avg_weight_label' => $avgWeight !== null
+                        ? number_format((float) $avgWeight, 2).' kg'
+                        : 'No record',
+                    'status' => $batch->status->label(),
+                    'url' => route('web.poultry-batches.show', $batch),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**
@@ -609,7 +804,7 @@ class DashboardService
                 $tasks[] = [
                     'type' => 'feed',
                     'priority' => 'warning',
-                    'label' => "Feed batch {$row['batch_code']} ({$feedReminderTime})",
+                    'label' => "Record feed for {$row['batch_code']} ({$feedReminderTime})",
                     'url' => route('web.feed-records.create'),
                 ];
             }
@@ -683,20 +878,7 @@ class DashboardService
             ];
         }
 
-        if ($user->isManager()) {
-            $pendingApprovals = ApprovalRequest::query()
-                ->where('status', ApprovalStatus::Pending)
-                ->count();
-
-            if ($pendingApprovals > 0) {
-                $tasks[] = [
-                    'type' => 'approval',
-                    'priority' => 'warning',
-                    'label' => "Review {$pendingApprovals} pending approval request(s)",
-                    'url' => route('web.users.index'),
-                ];
-            }
-        }
+        // Pending approvals are surfaced once via alerts() to avoid duplicate Needs Attention rows.
 
         $priorityOrder = ['critical' => 0, 'warning' => 1, 'informational' => 2];
 
@@ -821,43 +1003,135 @@ class DashboardService
         $entries = collect();
 
         $feed = FeedRecord::query()
-            ->with(['batch', 'recorder'])
+            ->with(['batch:id,batch_code', 'recorder:id,name'])
             ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
-            ->latest('record_date')
+            ->latest('created_at')
             ->latest('id')
             ->limit(4)
             ->get()
             ->map(fn (FeedRecord $record) => [
                 'type' => 'feed',
-                'description' => ($record->recorder?->name ?? 'Staff').' recorded feed usage for '.$record->batch?->batch_code.'.',
-                'occurred_at' => $record->created_at?->toIso8601String() ?? $record->record_date->toIso8601String(),
+                'group_key' => 'feed|'.($record->batch?->batch_code ?? 'batch'),
+                'description' => 'Feed record submitted for '.($record->batch?->batch_code ?? 'a batch'),
+                'occurred_at' => $record->created_at?->toIso8601String() ?? $record->record_date?->toIso8601String(),
+                'url' => route('web.feed-records.index'),
             ]);
 
         $medicine = MedicineRecord::query()
-            ->with(['batch', 'recorder', 'item'])
+            ->with(['batch:id,batch_code', 'item:id,name'])
             ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
-            ->latest('record_date')
+            ->latest('created_at')
             ->latest('id')
             ->limit(3)
             ->get()
             ->map(fn (MedicineRecord $record) => [
                 'type' => 'medicine',
-                'description' => ($record->recorder?->name ?? 'Staff').' administered '.$record->item?->name.' to '.$record->batch?->batch_code.'.',
-                'occurred_at' => $record->created_at?->toIso8601String() ?? $record->record_date->toIso8601String(),
+                'description' => 'Medicine administration recorded'
+                    .($record->batch?->batch_code ? ' for '.$record->batch->batch_code : '')
+                    .($record->item?->name ? ' ('.$record->item->name.')' : ''),
+                'occurred_at' => $record->created_at?->toIso8601String() ?? $record->record_date?->toIso8601String(),
+                'url' => route('web.medicine-records.index'),
             ]);
 
         $mortality = MortalityRecord::query()
-            ->with(['batch', 'recorder'])
+            ->with(['batch:id,batch_code,poultry_house_id', 'batch.house:id,name'])
             ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
-            ->latest('record_date')
+            ->latest('created_at')
             ->latest('id')
             ->limit(3)
             ->get()
-            ->map(fn (MortalityRecord $record) => [
-                'type' => 'mortality',
-                'description' => ($record->recorder?->name ?? 'Staff').' recorded '.$record->death_count.' mortality for '.$record->batch?->batch_code.'.',
-                'occurred_at' => $record->created_at?->toIso8601String() ?? $record->record_date->toIso8601String(),
+            ->map(function (MortalityRecord $record) {
+                $house = $record->batch?->house?->name;
+                $context = $house ?: ($record->batch?->batch_code ?? 'a batch');
+
+                return [
+                    'type' => 'mortality',
+                    'description' => 'Mortality recorded for '.$context
+                        .($record->death_count ? ' ('.$record->death_count.' birds)' : ''),
+                    'occurred_at' => $record->created_at?->toIso8601String() ?? $record->record_date?->toIso8601String(),
+                    'url' => route('web.mortality.show', $record),
+                ];
+            });
+
+        $observations = FarmObservation::query()
+            ->with(['batch:id,batch_code'])
+            ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(3)
+            ->get()
+            ->map(fn (FarmObservation $record) => [
+                'type' => 'observation',
+                'description' => 'Environmental observation submitted'
+                    .($record->batch?->batch_code ? ' for '.$record->batch->batch_code : ''),
+                'occurred_at' => $record->created_at?->toIso8601String() ?? $record->record_date?->toIso8601String(),
+                'url' => route('web.observations.index'),
             ]);
+
+        $visitors = collect();
+        if (! $user->isFlockman()) {
+            $visitors = Visitor::query()
+                ->latest('updated_at')
+                ->latest('id')
+                ->limit(4)
+                ->get()
+                ->map(function (Visitor $visitor) {
+                    $checkedOut = $visitor->time_out !== null;
+                    $when = $checkedOut
+                        ? ($visitor->updated_at?->toIso8601String() ?? $visitor->created_at?->toIso8601String())
+                        : ($visitor->created_at?->toIso8601String());
+
+                    return [
+                        'type' => 'visitor',
+                        'description' => $checkedOut
+                            ? 'Visitor checked out'.($visitor->visitor_name ? ': '.$visitor->visitor_name : '')
+                            : 'Visitor checked in'.($visitor->visitor_name ? ': '.$visitor->visitor_name : ''),
+                        'occurred_at' => $when,
+                        'url' => route('web.visitors.show', $visitor),
+                    ];
+                });
+        }
+
+        $screenings = DiseaseDetection::query()
+            ->with(['batch:id,batch_code', 'house:id,name'])
+            ->when($user->isFlockman(), fn ($q) => $q->whereIn('poultry_batch_id', $batchIds))
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(function (DiseaseDetection $detection) {
+                $context = $detection->batch?->batch_code
+                    ?? $detection->house?->name
+                    ?? ('#'.$detection->id);
+
+                return [
+                    'type' => 'screening',
+                    'group_key' => 'screening|'.($detection->batch?->batch_code ?? $detection->house?->name ?? 'general'),
+                    'description' => 'Poultry health screening completed for '.$context,
+                    'occurred_at' => $detection->created_at?->toIso8601String(),
+                    'url' => route('web.disease-detection.show', $detection),
+                ];
+            });
+
+        $stockMoves = collect();
+        if (! $user->isFlockman()) {
+            $stockMoves = InventoryTransaction::query()
+                ->with(['item:id,name'])
+                ->latest('created_at')
+                ->latest('id')
+                ->limit(3)
+                ->get()
+                ->map(fn (InventoryTransaction $tx) => [
+                    'type' => 'inventory',
+                    'group_key' => 'inventory|'.($tx->item?->name ?? 'item'),
+                    'description' => 'Inventory stock transaction'
+                        .($tx->item?->name ? ' for '.$tx->item->name : ''),
+                    'occurred_at' => $tx->created_at?->toIso8601String(),
+                    'url' => $tx->inventory_item_id
+                        ? route('web.inventory.show', $tx->inventory_item_id)
+                        : route('web.inventory.index'),
+                ]);
+        }
 
         $harvests = PoultryBatch::query()
             ->when($user->isFlockman(), fn ($q) => $q->whereIn('id', $batchIds))
@@ -868,13 +1142,24 @@ class DashboardService
             ->get()
             ->map(fn (PoultryBatch $batch) => [
                 'type' => 'harvest',
-                'description' => "Batch {$batch->batch_code} harvested.",
+                'description' => "Batch {$batch->batch_code} harvested",
                 'occurred_at' => $batch->harvest_date?->endOfDay()->toIso8601String() ?? now()->toIso8601String(),
+                'url' => route('web.poultry-batches.show', $batch),
             ]);
 
+        $meaningfulAuditActions = [
+            AuditAction::Harvest,
+            AuditAction::StockAdjustment,
+            AuditAction::Approve,
+            AuditAction::Reject,
+            AuditAction::CloseBatch,
+            AuditAction::QrScan,
+        ];
+
         $auditLogs = AuditLog::query()
-            ->with('user')
+            ->with('user:id,name')
             ->when($user->isFlockman(), fn ($q) => $q->where('user_id', $user->id))
+            ->whereIn('action', $meaningfulAuditActions)
             ->latest('created_at')
             ->limit(5)
             ->get()
@@ -882,34 +1167,95 @@ class DashboardService
                 'type' => 'audit',
                 'description' => $this->formatAuditDescription($log),
                 'occurred_at' => $log->created_at?->toIso8601String(),
+                'url' => match ($log->action) {
+                    AuditAction::Approve, AuditAction::Reject => route('web.users.index'),
+                    AuditAction::StockAdjustment => route('web.inventory.index'),
+                    AuditAction::Harvest, AuditAction::CloseBatch => route('web.poultry-batches.index'),
+                    AuditAction::QrScan => route('web.visitors.index'),
+                    default => null,
+                },
             ]);
 
-        return $entries
-            ->merge($feed)
-            ->merge($medicine)
-            ->merge($mortality)
-            ->merge($harvests)
-            ->merge($auditLogs)
-            ->filter(fn (array $entry) => ! empty($entry['occurred_at']))
-            ->sortByDesc('occurred_at')
-            ->take(10)
+        return $this->compactRecentActivity(
+            $entries
+                ->merge($feed)
+                ->merge($medicine)
+                ->merge($mortality)
+                ->merge($observations)
+                ->merge($visitors)
+                ->merge($screenings)
+                ->merge($stockMoves)
+                ->merge($harvests)
+                ->merge($auditLogs)
+                ->filter(fn (array $entry) => ! empty($entry['occurred_at']))
+                ->sortByDesc('occurred_at')
+                ->values()
+        );
+    }
+
+    /**
+     * Presentation-only grouping for near-identical recent events (does not alter stored history).
+     *
+     * @param  Collection<int, array<string, mixed>>  $entries
+     * @return list<array<string, mixed>>
+     */
+    private function compactRecentActivity(Collection $entries): array
+    {
+        $compacted = collect();
+
+        foreach ($entries as $entry) {
+            $groupKey = $entry['group_key']
+                ?? (($entry['type'] ?? '').'|'.($entry['description'] ?? ''));
+            $last = $compacted->last();
+
+            $canGroup = $last
+                && ($entry['type'] ?? null) === 'screening'
+                && ($last['group_key'] ?? null) === $groupKey
+                && ! empty($last['occurred_at'])
+                && abs(strtotime((string) $last['occurred_at']) - strtotime((string) $entry['occurred_at'])) <= 7200;
+
+            if ($canGroup) {
+                $count = (int) ($last['_count'] ?? 1) + 1;
+                $last['_count'] = $count;
+                $context = null;
+                if (preg_match('/ for (.+)$/', (string) ($entry['description'] ?? ''), $matches) === 1) {
+                    $context = $matches[1];
+                }
+                $last['description'] = $count.' poultry health screenings completed'
+                    .($context && ! str_starts_with($context, '#') ? ' for '.$context : '');
+                $last['url'] = route('web.disease-detection.index');
+                $compacted->put($compacted->keys()->last(), $last);
+
+                continue;
+            }
+
+            $entry['group_key'] = $groupKey;
+            $compacted->push($entry);
+        }
+
+        return $compacted
+            ->map(function (array $entry) {
+                unset($entry['group_key'], $entry['_count']);
+
+                return $entry;
+            })
+            ->take(5)
             ->values()
             ->all();
     }
 
     private function formatAuditDescription(AuditLog $log): string
     {
-        $actor = $log->user?->name ?? 'System';
+        $actor = $log->user?->name ?? 'Staff';
 
         return match ($log->action) {
-            AuditAction::Harvest => "{$actor} completed a batch harvest.",
-            AuditAction::StockAdjustment => "{$actor} adjusted inventory stock.",
-            AuditAction::Approve => "{$actor} approved a pending request.",
-            AuditAction::Reject => "{$actor} rejected a pending request.",
-            AuditAction::Create => "{$actor} created a new record.",
-            AuditAction::Update => "{$actor} updated a record.",
-            AuditAction::QrScan => "{$actor} scanned a visitor QR code.",
-            default => "{$actor} performed a {$log->action->value} action.",
+            AuditAction::Harvest => "{$actor} completed a batch harvest",
+            AuditAction::CloseBatch => "{$actor} closed a batch",
+            AuditAction::StockAdjustment => "{$actor} adjusted inventory stock",
+            AuditAction::Approve => "{$actor} approved a pending request",
+            AuditAction::Reject => "{$actor} rejected a pending request",
+            AuditAction::QrScan => "{$actor} scanned a visitor QR code",
+            default => "{$actor} recorded a farm activity",
         };
     }
 
@@ -946,10 +1292,14 @@ class DashboardService
                 ->count();
 
             if ($pendingApprovals > 0) {
+                $label = $pendingApprovals === 1
+                    ? '1 approval request pending review'
+                    : "{$pendingApprovals} approval requests pending review";
+
                 $alerts[] = [
                     'type' => 'approval',
                     'priority' => 'warning',
-                    'message' => "$pendingApprovals approval request(s) pending review.",
+                    'message' => $label,
                 ];
             }
         }

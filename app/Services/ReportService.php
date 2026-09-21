@@ -389,6 +389,7 @@ class ReportService
                     'bird_count' => $batch->bird_count,
                     'current_population' => $batch->current_population,
                     'birds_sold' => (int) ($analytics['birds_sold'] ?? 0),
+                    'harvest_recovery_count' => $batch->harvestRecoveryCount(),
                     'mortality_count' => $mortality,
                     'mortality_rate_percent' => $mortalityRate,
                     'mortality_photo_count' => $mortalityPhotos,

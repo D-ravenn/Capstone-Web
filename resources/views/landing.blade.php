@@ -14,10 +14,10 @@
     <header class="landing-nav">
         <a href="{{ route('home') }}" class="landing-brand">
             <span class="landing-brand-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L4 9v12h16V9l-8-6zm0 2.5L18 10v9H6v-9l6-4.5z"/></svg>
+                <img src="{{ $farmLogoUrl ?? asset('images/riamel-logo.jpg') }}" alt="">
             </span>
             <span class="landing-brand-text">
-                <strong>Riamel Poultry Farm</strong>
+                <strong>{{ $farmDisplayName ?? 'Riamel Poultry Farm' }}</strong>
                 <small>Management System</small>
             </span>
         </a>
@@ -504,10 +504,10 @@
             <div class="landing-footer-brand">
                 <div class="footer-logo-row">
                     <span class="footer-logo" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L4 9v12h16V9l-8-6zm0 2.5L18 10v9H6v-9l6-4.5z"/></svg>
+                        <img src="{{ $farmLogoUrl ?? asset('images/riamel-logo.jpg') }}" alt="">
                     </span>
                     <div>
-                        <h4>Riamel Poultry Farm</h4>
+                        <h4>{{ $farmDisplayName ?? 'Riamel Poultry Farm' }}</h4>
                         <small class="footer-brand-sub">Management System</small>
                     </div>
                 </div>

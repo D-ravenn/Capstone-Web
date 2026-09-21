@@ -311,7 +311,11 @@ class OperationalAlertLifecycleTest extends TestCase
             ->count());
 
         $this->actingAs($manager, 'sanctum')
-            ->patchJson("/api/poultry-batches/{$batch->id}/harvest")
+            ->patchJson("/api/poultry-batches/{$batch->id}/harvest", [
+                'harvest_date' => now()->toDateString(),
+                'birds_harvested' => 9500,
+                'avg_harvest_weight_kg' => 1.8,
+            ])
             ->assertOk();
 
         $this->assertSame(0, AppNotification::query()

@@ -11,15 +11,16 @@
         : 'No weight recorded yet';
     $harvestDateLabel = $batch->harvest_date?->format('M j, Y') ?? 'No harvest recorded yet';
     $expectedHarvestLabel = $batch->expected_harvest_date?->format('M j, Y') ?? 'Not scheduled';
-    $flockmenLabel = ($batch->poultryHouse?->relationLoaded('flockmen')
+    $flockmen = collect(
+        $batch->poultryHouse?->relationLoaded('flockmen')
             ? $batch->poultryHouse->flockmen
-            : $batch->flockmen)
-        ->pluck('name')
-        ->join(', ') ?: 'No flockmen assigned to this house';
+            : $batch->flockmen
+    );
     $totalKgLabel = $batch->total_harvest_kg
         ? number_format($batch->total_harvest_kg, 1).' kg'
         : 'No harvest weight recorded';
-    $harvestRevenue = $batch->estimated_harvest_revenue ?? $a['vitarich_revenue'];
+    $harvestRecovery = $a['harvest_recovery_count'] ?? $batch->harvestRecoveryCount();
+    $canViewFinance = auth()->user()->canViewConfidentialFinance();
 @endphp
 
 <div class="page-shell batch-detail">
@@ -46,7 +47,7 @@
         @if ($batch->isHarvested())
             Harvest sold to <strong>{{ $a['harvest_buyer'] }}</strong>@if($batch->harvest_date) on <strong>{{ $batch->harvest_date->format('M j, Y') }}</strong>@else — <span class="text-empty">harvest date not recorded</span>@endif.
         @else
-            Birds will be sold back to Vitarich at harvest based on weight category pricing.
+            Birds are sold back to Vitarich at harvest. Record settlement in Finance when payment is confirmed.
         @endif
         Manure sales are recorded separately from Vitarich contract revenue.
     </div>
@@ -76,7 +77,17 @@
                     </div>
                     <div class="batch-overview__fact">
                         <dt>Flockmen</dt>
-                        <dd style="font-size:0.9rem;font-weight:600;">{{ $flockmenLabel }}</dd>
+                        <dd>
+                            @if ($flockmen->isEmpty())
+                                No flockmen assigned to this house
+                            @else
+                                <ul class="house-ops__list">
+                                    @foreach ($flockmen as $flockman)
+                                        <li>{{ $flockman->name }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </dd>
                     </div>
                 </dl>
             </div>
@@ -179,11 +190,11 @@
                     <p class="batch-metric-card__value" style="font-size:1rem;">{{ $ws['estimated_harvest_kg'] ? number_format($ws['estimated_harvest_kg'], 1).' kg' : '—' }}</p>
                 </div>
             </div>
-            @if ($hp && ($hp['is_estimate'] ?? true))
+            @if ($hp && ($hp['harvest_recovery_count'] ?? null))
             <div class="batch-metric-card">
                 <div class="batch-metric-card__body">
-                    <p class="batch-metric-card__label">Potential Vitarich revenue (est.)</p>
-                    <p class="batch-metric-card__value" style="font-size:1rem;">{{ $hp['potential_revenue'] ? $fmt($hp['potential_revenue']) : '—' }}</p>
+                    <p class="batch-metric-card__label">Harvest recovery</p>
+                    <p class="batch-metric-card__value" style="font-size:1rem;">{{ number_format($hp['harvest_recovery_count']) }} birds</p>
                 </div>
             </div>
             @endif
@@ -289,7 +300,8 @@
             </div>
         </section>
 
-        {{-- Section 4: Financial --}}
+        {{-- Section 4: Financial (manager only) --}}
+        @if ($canViewFinance)
         <section class="page-section batch-panel" aria-labelledby="financial-heading">
             <div class="batch-panel__header">
                 <h2 id="financial-heading">Financial summary</h2>
@@ -318,7 +330,7 @@
                 </div>
             </div>
         </section>
-    </div>
+        @endif
 
     {{-- Section 5: Harvest summary --}}
     @if ($batch->isHarvested())
@@ -360,25 +372,27 @@
                 <dd @class(['is-empty' => ! $batch->total_harvest_kg])>{{ $totalKgLabel }}</dd>
             </div>
             <div class="batch-harvest-item">
-                <dt>Price per kg</dt>
-                <dd @class(['is-empty' => ! ($batch->harvest_price_per_kg ?? 0)])>
-                    @if ($batch->harvest_price_per_kg)
-                        {{ $fmt($batch->harvest_price_per_kg) }}
+                <dt>Harvest recovery</dt>
+                <dd @class(['is-empty' => ! $harvestRecovery])>
+                    @if ($harvestRecovery)
+                        {{ number_format($harvestRecovery) }} birds <span class="muted">(harvested × 0.95)</span>
                     @else
-                        No price recorded
+                        Not available
                     @endif
                 </dd>
             </div>
-            <div class="batch-harvest-item batch-harvest-item--highlight">
-                <dt>Total Vitarich revenue</dt>
-                <dd @class(['is-empty' => ! $harvestRevenue])>
-                    @if ($harvestRevenue)
-                        {{ $fmt($harvestRevenue) }}
+            @if ($canViewFinance)
+            <div class="batch-harvest-item">
+                <dt>Vitarich settlement recorded</dt>
+                <dd @class(['is-empty' => ! ($a['vitarich_revenue'] ?? 0)])>
+                    @if (($a['vitarich_revenue'] ?? 0) > 0)
+                        {{ $fmt($a['vitarich_revenue']) }}
                     @else
-                        No revenue recorded for this harvest
+                        No settlement recorded in Finance yet
                     @endif
                 </dd>
             </div>
+            @endif
         </dl>
     </section>
     @endif

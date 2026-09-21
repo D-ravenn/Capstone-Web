@@ -4,31 +4,59 @@
 
 @section('content')
 <div class="page-shell">
-    <x-page.header
-        title="Farm rules & thresholds"
-        subtitle="Alert limits and monitoring rules used by notifications, dashboards, and house status."
-    />
+    <x-page.header title="Farm rules & thresholds">
+        @if ($canEdit)
+            <x-slot:actions>
+                <button type="submit" form="rules-thresholds-form" class="btn btn-primary">Save thresholds</button>
+            </x-slot:actions>
+        @endif
+    </x-page.header>
 
     <p class="settings-note">
         These values control when the system flags problems. They do not change daily farm records.
         Farm profile and preferences are managed under <a href="{{ route('web.settings.edit') }}">Settings</a>.
     </p>
 
-    <form method="POST" action="{{ route('web.rules-thresholds.update') }}" class="settings-sections" data-guard-unsaved data-loading data-loading-label="Saving thresholds…">
+    <form id="rules-thresholds-form" method="POST" action="{{ route('web.rules-thresholds.update') }}" class="settings-sections" data-guard-unsaved data-loading data-loading-label="Saving thresholds…">
         @csrf
         @method('PUT')
 
         <section class="settings-card">
             <div class="settings-card__header">
                 <h2>Mortality</h2>
-                <p>When daily deaths exceed this number, the farm is alerted.</p>
+                <p>Alert when daily deaths stay at the sustained threshold for consecutive days. Personnel should contact the veterinarian — the system does not diagnose or prescribe treatment.</p>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="mortality_sustained_threshold">Sustained mortality threshold (birds/day)</label>
+                    <input id="mortality_sustained_threshold" type="number" min="1" name="mortality_sustained_threshold"
+                           class="form-control" value="{{ old('mortality_sustained_threshold', $settings['mortality_sustained_threshold'] ?? 90) }}"
+                           @disabled(! $canEdit) required>
+                </div>
+                <div class="form-group">
+                    <label for="mortality_sustained_days">Consecutive days required</label>
+                    <select id="mortality_sustained_days" name="mortality_sustained_days" class="form-control" @disabled(! $canEdit) required>
+                        @foreach ([2, 3] as $days)
+                            <option value="{{ $days }}" @selected((int) old('mortality_sustained_days', $settings['mortality_sustained_days'] ?? 2) === $days)>{{ $days }} days</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <input type="hidden" name="mortality_daily_threshold" value="{{ old('mortality_daily_threshold', $settings['mortality_daily_threshold'] ?? 90) }}">
+        </section>
+
+        <section class="settings-card">
+            <div class="settings-card__header">
+                <h2>Weighing schedule</h2>
+                <p>How often growing batches should be weighed.</p>
             </div>
             <div class="form-group">
-                <label for="mortality_daily_threshold">Daily mortality alert threshold (birds)</label>
-                <input id="mortality_daily_threshold" type="number" min="1" name="mortality_daily_threshold"
-                       class="form-control" value="{{ old('mortality_daily_threshold', $settings['mortality_daily_threshold']) }}"
+                <label for="weight_interval_days">Weighing interval (days)</label>
+                <input id="weight_interval_days" type="number" min="1" max="14" name="weight_interval_days"
+                       class="form-control" value="{{ old('weight_interval_days', $settings['weight_interval_days'] ?? 4) }}"
                        @disabled(! $canEdit) required>
             </div>
+            <input type="hidden" name="manure_default_unit_price" value="{{ old('manure_default_unit_price', $settings['manure_default_unit_price'] ?? 80) }}">
         </section>
 
         <section class="settings-card">
@@ -80,14 +108,6 @@
                 </div>
             </div>
         </section>
-
-        <div class="settings-actions">
-            @if ($canEdit)
-                <button type="submit" class="btn btn-primary">Save thresholds</button>
-            @else
-                <p class="muted" style="margin:0;">Only the farm manager can change these values.</p>
-            @endif
-        </div>
     </form>
 </div>
 @endsection

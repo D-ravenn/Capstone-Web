@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
-use App\Models\WeightPricingBracket;
 use App\Services\WeightPricingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +31,7 @@ class WeightPricingController extends Controller
 
         return view('web.weight-pricing.index', [
             'brackets' => $this->weightPricing->brackets(),
+            'kgOptions' => $this->weightPricing->kgOptions(),
         ]);
     }
 
@@ -46,23 +46,33 @@ class WeightPricingController extends Controller
         }
 
         $validated = $request->validate([
-            'brackets' => ['required', 'array'],
-            'brackets.*.id' => ['required', 'exists:weight_pricing_brackets,id'],
-            'brackets.*.label' => ['required', 'string', 'max:80'],
+            'brackets' => ['required', 'array', 'min:1'],
+            'brackets.*.id' => ['nullable', 'integer', 'exists:weight_pricing_brackets,id'],
             'brackets.*.min_weight_kg' => ['required', 'numeric', 'min:0'],
-            'brackets.*.max_weight_kg' => ['nullable', 'numeric', 'min:0'],
+            'brackets.*.max_weight_kg' => ['nullable', 'string'],
             'brackets.*.price_per_kg' => ['required', 'numeric', 'min:0'],
         ]);
 
+        $errors = [];
         foreach ($validated['brackets'] as $i => $row) {
-            WeightPricingBracket::query()->where('id', $row['id'])->update([
-                'label' => $row['label'],
-                'min_weight_kg' => $row['min_weight_kg'],
-                'max_weight_kg' => $row['max_weight_kg'] ?: null,
-                'price_per_kg' => $row['price_per_kg'],
-                'sort_order' => $i,
-            ]);
+            $maxRaw = $row['max_weight_kg'] ?? 'single';
+            if (in_array($maxRaw, ['single', 'above', '', null], true)) {
+                continue;
+            }
+            if (! is_numeric($maxRaw)) {
+                $errors["brackets.$i.max_weight_kg"] = 'Choose a valid max weight.';
+                continue;
+            }
+            if ((float) $maxRaw < (float) $row['min_weight_kg']) {
+                $errors["brackets.$i.max_weight_kg"] = 'Max weight must be at least the first weight.';
+            }
         }
+
+        if ($errors !== []) {
+            return back()->withErrors($errors)->withInput();
+        }
+
+        $this->weightPricing->syncBrackets($validated['brackets']);
 
         return back()->with('success', 'Weight pricing brackets updated.');
     }

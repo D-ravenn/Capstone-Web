@@ -28,6 +28,19 @@ class AppNotificationFactory extends Factory
         ];
     }
 
+    public function configure(): static
+    {
+        return $this->afterMaking(function (AppNotification $notification) {
+            $attributes = $notification->getAttributes();
+            if (! array_key_exists('priority', $attributes) || $attributes['priority'] === null) {
+                $type = $notification->type;
+                if ($type instanceof NotificationType) {
+                    $notification->priority = $type->defaultPriority();
+                }
+            }
+        });
+    }
+
     public function read(): static
     {
         return $this->state(fn () => ['read_at' => now()]);

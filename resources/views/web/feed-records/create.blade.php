@@ -4,14 +4,14 @@
 @section('page_title', 'Record Feed')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Record feed consumption</h1>
-        <p class="page-subtitle">Fast daily feed entry — stock is deducted automatically.</p>
-    </div>
-</div>
+<x-page.header title="Record feed">
+    <x-slot:actions>
+        <a href="{{ route('web.feed-records.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="feed-create-form" class="btn btn-primary">Save feed record</button>
+    </x-slot:actions>
+</x-page.header>
 
-<form method="POST" action="{{ route('web.feed-records.store') }}" class="form-page form-stack" data-loading data-loading-label="Saving record…" data-guard-unsaved>
+<form id="feed-create-form" method="POST" action="{{ route('web.feed-records.store') }}" class="form-page form-stack" data-loading data-loading-label="Saving record…" data-guard-unsaved>
     @csrf
 
     <x-form.section title="Feed record" class="form-section--full">
@@ -42,12 +42,5 @@
 
         <x-form.field label="Remarks" name="remarks" type="textarea" placeholder="Optional notes" :value="old('remarks')" />
     </x-form.section>
-
-    <div class="form-actions" style="border-top:none;padding-top:0;">
-        <a href="{{ route('web.feed-records.index') }}" class="btn btn-outline">Cancel</a>
-        <button type="submit" class="btn btn-primary">
-            Save feed record
-        </button>
-    </div>
 </form>
 @endsection

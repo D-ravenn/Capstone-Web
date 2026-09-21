@@ -5,18 +5,17 @@
 
 @section('content')
 <div class="page-shell">
-    <x-page.header
-        title="New health screening"
-        subtitle="Upload one photo for an AI-assisted indication. Results are advisory only — confirm with a veterinarian."
-    >
+    <x-page.header title="New health screening">
         <x-slot:actions>
-            <a href="{{ route('web.disease-detection.index') }}" class="btn btn-outline">Back</a>
+            <a href="{{ route('web.disease-detection.index') }}" class="btn btn-outline">Cancel</a>
+            <button type="submit" form="disease-create-form" class="btn btn-primary">Run screening</button>
         </x-slot:actions>
     </x-page.header>
 
     <p class="vitarich-banner" role="note">{{ $disclaimer }}</p>
 
     <form
+        id="disease-create-form"
         method="POST"
         action="{{ route('web.disease-detection.store') }}"
         enctype="multipart/form-data"
@@ -78,11 +77,6 @@
                 @enderror
             </div>
         </x-form.section>
-
-        <div class="form-actions">
-            <a href="{{ route('web.disease-detection.index') }}" class="btn btn-outline">Cancel</a>
-            <button type="submit" class="btn btn-primary">Run screening</button>
-        </div>
     </form>
 </div>
 @endsection

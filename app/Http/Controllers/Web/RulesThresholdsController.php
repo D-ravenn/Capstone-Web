@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\Concerns\BlocksFlockmanAccess;
 use App\Models\FarmSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class RulesThresholdsController extends Controller
@@ -44,6 +45,10 @@ class RulesThresholdsController extends Controller
 
         $validated = $request->validate([
             'mortality_daily_threshold' => ['required', 'integer', 'min:1', 'max:1000'],
+            'mortality_sustained_threshold' => ['required', 'integer', 'min:1', 'max:1000'],
+            'mortality_sustained_days' => ['required', 'integer', Rule::in([2, 3])],
+            'weight_interval_days' => ['required', 'integer', 'min:1', 'max:14'],
+            'manure_default_unit_price' => ['required', 'numeric', 'min:0'],
             'temp_min' => ['required', 'numeric', 'min:0', 'max:50'],
             'temp_max' => ['required', 'numeric', 'min:0', 'max:50', 'gte:temp_min'],
             'humidity_min' => ['required', 'numeric', 'min:0', 'max:100'],

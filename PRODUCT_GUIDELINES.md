@@ -183,9 +183,9 @@ Record feed · medicine · mortality · environmental · farm observations · Sc
 
 ## UI design
 
-**Use:** green tones, white backgrounds, neutral grays, subtle warning colors  
+**Use:** yellow + forest green brand accents (owner colors), white backgrounds, neutral grays, subtle warning colors  
 
-**Avoid:** neon, heavy gradients, gaming-style UI, excessive visual effects  
+**Avoid:** neon, heavy gradients, gaming-style UI, excessive visual effects, purple themes, dark-mode-first designs  
 
 **Prioritize:** readability, accessibility, simplicity, consistency
 

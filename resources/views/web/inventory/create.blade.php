@@ -3,13 +3,16 @@
 @section('title', 'Add Inventory Item — Riamel')
 
 @section('content')
-<div class="page-header">
-    <h1>Add inventory item</h1>
-</div>
+<x-page.header title="Add inventory item">
+    <x-slot:actions>
+        <a href="{{ route('web.inventory.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="inventory-create-form" class="btn btn-primary">Create item</button>
+    </x-slot:actions>
+</x-page.header>
 
 <div class="form-page">
 <div class="card">
-    <form method="POST" action="{{ route('web.inventory.store') }}" data-guard-unsaved data-loading data-loading-label="Creating item…">
+    <form id="inventory-create-form" method="POST" action="{{ route('web.inventory.store') }}" data-guard-unsaved data-loading data-loading-label="Creating item…">
         @csrf
         <label for="name">Name</label>
         <input id="name" type="text" name="name" value="{{ old('name') }}" required>
@@ -50,10 +53,6 @@
         </div>
         <label for="description">Description</label>
         <textarea id="description" name="description">{{ old('description') }}</textarea>
-        <div class="form-actions">
-            <a href="{{ route('web.inventory.index') }}" class="btn btn-outline">Cancel</a>
-            <button type="submit" class="btn btn-primary">Create item</button>
-        </div>
     </form>
 </div>
 </div>

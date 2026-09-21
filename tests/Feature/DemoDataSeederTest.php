@@ -44,7 +44,14 @@ class DemoDataSeederTest extends TestCase
 
         $this->seed(DemoDataSeeder::class);
         $this->assertSame(1, User::query()->where('email', 'manager@riameldemo.test')->count());
-        $this->assertSame(8, PoultryBatch::query()->count());
+        $this->assertSame(4, PoultryHouse::query()->count());
+        $this->assertSame(4, PoultryBatch::query()->count());
+        $this->assertSame(2, PoultryBatch::query()->where('status', BatchStatus::Growing)->count());
+        $this->assertSame(0, PoultryBatch::query()->where('status', BatchStatus::Growing)
+            ->whereHas('poultryHouse', fn ($q) => $q->whereIn('name', ['House 3', 'House 4']))
+            ->count());
+        $this->assertTrue(PoultryHouse::query()->where('name', 'House 3')->where('status', 'active')->whereDoesntHave('batches', fn ($q) => $q->where('status', BatchStatus::Growing))->exists());
+        $this->assertTrue(PoultryHouse::query()->where('name', 'House 4')->where('status', 'maintenance')->exists());
 
         $this->assertSame(0, PoultryBatch::query()->where('status', BatchStatus::Growing)
             ->selectRaw('poultry_house_id, count(*) as total')
@@ -86,16 +93,27 @@ class DemoDataSeederTest extends TestCase
         $expenses = (float) FinancialTransaction::expense()->sum('amount');
         $this->assertGreaterThan(0, $revenue);
         $this->assertGreaterThan(0, $expenses);
-        $this->assertGreaterThan($expenses, $revenue); // revenue > expenses
-        $margin = ($revenue - $expenses) / $revenue;
-        $this->assertGreaterThanOrEqual(0.08, $margin);
-        $this->assertLessThanOrEqual(0.25, $margin);
+        $this->assertSame(
+            0,
+            FinancialTransaction::query()
+                ->revenue()
+                ->whereIn('category', [
+                    \App\Enums\RevenueCategory::VitarichSales->value,
+                    \App\Enums\RevenueCategory::PoultrySales->value,
+                ])
+                ->count(),
+            'Demo data must not seed automatic Vitarich harvest revenue.',
+        );
+        $this->assertGreaterThan(
+            0,
+            FinancialTransaction::query()->revenue()->where('category', \App\Enums\RevenueCategory::ManureSales->value)->count(),
+        );
 
         $growingHouses = PoultryHouse::query()
             ->whereHas('batches', fn ($q) => $q->where('status', BatchStatus::Growing))
             ->withCount('flockmen')
             ->get();
-        $this->assertCount(3, $growingHouses);
+        $this->assertCount(2, $growingHouses);
         foreach ($growingHouses as $house) {
             $this->assertGreaterThan(0, $house->flockmen_count, $house->name.' has no flockmen');
         }

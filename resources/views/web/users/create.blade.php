@@ -4,13 +4,16 @@
 @section('page_title', 'Register User')
 
 @section('content')
-<div class="page-header">
-    <h1>Register user</h1>
-</div>
+<x-page.header title="Register user">
+    <x-slot:actions>
+        <a href="{{ route('web.users.index') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="user-create-form" class="btn btn-primary">Create user</button>
+    </x-slot:actions>
+</x-page.header>
 
 <div class="form-page">
 <div class="card">
-    <form method="POST" action="{{ route('web.users.store') }}" data-guard-unsaved data-loading data-loading-label="Creating user…">
+    <form id="user-create-form" method="POST" action="{{ route('web.users.store') }}" data-guard-unsaved data-loading data-loading-label="Creating user…">
         @csrf
         <div class="form-row">
             <x-form.field label="Name" name="name" placeholder="Full name" :value="old('name')" required />
@@ -65,10 +68,6 @@
         @unless (auth()->user()->isManager())
             <p class="muted">Secretary-created accounts stay inactive until the farm manager approves them.</p>
         @endunless
-        <div class="form-actions">
-            <a href="{{ route('web.users.index') }}" class="btn btn-outline">Cancel</a>
-            <button type="submit" class="btn btn-primary">Create user</button>
-        </div>
     </form>
 </div>
 </div>

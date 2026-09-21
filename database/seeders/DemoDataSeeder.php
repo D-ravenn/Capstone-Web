@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\FarmSetting;
 use Database\Seeders\Demo\DemoApprovalRequestsSeeder;
 use Database\Seeders\Demo\DemoContext;
+use Database\Seeders\Demo\DemoDiseaseDetectionsSeeder;
 use Database\Seeders\Demo\DemoEnvironmentalObservationsSeeder;
 use Database\Seeders\Demo\DemoFarmSettingsSeeder;
 use Database\Seeders\Demo\DemoFeedRecordsSeeder;
@@ -31,20 +32,32 @@ class DemoDataSeeder extends Seeder
             throw new \RuntimeException('Demo data may only be seeded in local or testing environments.');
         }
         if (FarmSetting::getValue(DemoContext::FLAG) === '1') {
-            $this->command?->warn('Demo dataset v4 already seeded. Run migrate:fresh to reset it.');
+            $this->command?->warn('Demo dataset v6 already seeded. Run DemoRefreshOperationalSeeder to replace operational data without touching users.');
+
             return;
         }
         DB::transaction(function () {
             $this->call([
-                DemoFarmSettingsSeeder::class, DemoUsersSeeder::class, DemoPoultryHousesSeeder::class,
-                DemoPoultryBatchesSeeder::class, DemoInventorySeeder::class, DemoFeedRecordsSeeder::class,
-                DemoMedicineRecordsSeeder::class,                 DemoMortalityRecordsSeeder::class, DemoEnvironmentalObservationsSeeder::class,
+                DemoFarmSettingsSeeder::class,
+                DemoUsersSeeder::class,
+                DemoPoultryHousesSeeder::class,
+                DemoPoultryBatchesSeeder::class,
+                DemoInventorySeeder::class,
+                DemoFeedRecordsSeeder::class,
+                DemoMedicineRecordsSeeder::class,
+                DemoMortalityRecordsSeeder::class,
+                DemoEnvironmentalObservationsSeeder::class,
                 DemoHouseHealthSeeder::class,
-                DemoMortalityAnalysisSeeder::class, DemoVisitorsSeeder::class, DemoNotificationsSeeder::class,
-                DemoApprovalRequestsSeeder::class, DemoFinanceSeeder::class, DemoWeightRecordsSeeder::class,
+                DemoMortalityAnalysisSeeder::class,
+                DemoDiseaseDetectionsSeeder::class,
+                DemoVisitorsSeeder::class,
+                DemoNotificationsSeeder::class,
+                DemoApprovalRequestsSeeder::class,
+                DemoFinanceSeeder::class,
+                DemoWeightRecordsSeeder::class,
             ]);
             FarmSetting::setValue(DemoContext::FLAG, '1');
         });
-        $this->command?->info('Demo data seeded. Login: manager@riameldemo.test / Password123!');
+        $this->command?->info('Demo operational data seeded. Existing user accounts were not modified.');
     }
 }

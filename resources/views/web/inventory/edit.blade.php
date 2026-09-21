@@ -3,14 +3,16 @@
 @section('title', 'Edit '.$item->name.' — Inventory')
 
 @section('content')
-<div class="page-header">
-    <h1>Edit inventory item</h1>
-    <a href="{{ route('web.inventory.show', $item) }}" class="btn btn-outline">Back</a>
-</div>
+<x-page.header :title="'Edit '.$item->name">
+    <x-slot:actions>
+        <a href="{{ route('web.inventory.show', $item) }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" form="inventory-edit-form" class="btn btn-primary">Save changes</button>
+    </x-slot:actions>
+</x-page.header>
 
 <div class="form-page">
 <div class="card">
-    <form method="POST" action="{{ route('web.inventory.update', $item) }}" data-guard-unsaved data-loading data-loading-label="Saving changes…">
+    <form id="inventory-edit-form" method="POST" action="{{ route('web.inventory.update', $item) }}" data-guard-unsaved data-loading data-loading-label="Saving changes…">
         @csrf
         @method('PUT')
         <label for="name">Name</label>
@@ -47,10 +49,6 @@
         <textarea id="description" name="description">{{ old('description', $item->description) }}</textarea>
 
         <p class="muted">Stock is changed only through stock-in / stock-out to keep the audit trail.</p>
-
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save changes</button>
-        </div>
     </form>
 </div>
 </div>

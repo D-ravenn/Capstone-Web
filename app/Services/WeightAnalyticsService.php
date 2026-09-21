@@ -136,7 +136,7 @@ class WeightAnalyticsService
             return [
                 'expected_harvest_date' => $batch->harvest_date?->format('M j, Y'),
                 'expected_kilograms' => $batch->total_harvest_kg,
-                'potential_revenue' => $batch->estimated_harvest_revenue,
+                'harvest_recovery_count' => $batch->harvestRecoveryCount(),
                 'note' => 'Actual harvest recorded.',
                 'is_estimate' => false,
             ];
@@ -148,15 +148,10 @@ class WeightAnalyticsService
         $daysRemaining = max(0, $harvestDays - $age);
         $expectedDate = now()->addDays($daysRemaining)->format('M j, Y');
         $expectedKg = $stats['estimated_harvest_kg'];
-        $avgWeight = $stats['current_avg_kg'] ?? 0;
-        $potentialRevenue = $expectedKg && $avgWeight
-            ? $this->weightPricing->estimateRevenue((float) $expectedKg, (float) $avgWeight)
-            : null;
 
         return [
             'expected_harvest_date' => $expectedDate,
             'expected_kilograms' => $expectedKg,
-            'potential_revenue' => $potentialRevenue,
             'note' => 'Estimate based on latest weight sample and target harvest age. Not a guaranteed outcome.',
             'is_estimate' => true,
         ];
