@@ -94,7 +94,7 @@
             </div>
             <div class="batch-harvest-item batch-harvest-item--highlight">
                 <dt>Potential Vitarich revenue</dt>
-                <dd>{{ $prediction['potential_revenue'] ? $fmt($prediction['potential_revenue']) : '—' }}</dd>
+                <dd>{{ ($prediction['potential_revenue'] ?? null) ? $fmt($prediction['potential_revenue']) : '—' }}</dd>
             </div>
         </dl>
         <p class="muted" style="margin:0.75rem 0 0;font-size:0.85rem;">{{ $prediction['note'] ?? '' }}</p>
